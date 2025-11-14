@@ -1,0 +1,806 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: \n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2009-12-21 23:08+0200\n"
+"PO-Revision-Date: 2015-04-23 13:49+0800\n"
+"Last-Translator: GuoGuo <gch981213@gmail.com>\n"
+"Language: zh_CN\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+"X-Generator: Poedit 1.7.5\n"
+
+msgid "Log"
+msgstr "日志"
+
+msgid "Network Setting"
+msgstr "网络设置"
+
+msgid "Internet"
+msgstr "上网设置"
+
+msgid "General Info"
+msgstr "基本信息"
+
+msgid "Wireless"
+msgstr "无线WiFi"
+
+msgid "DHCP Setting"
+msgstr "DHCP设置"
+
+msgid "Router Settings"
+msgstr "路由设置"
+
+msgid "Static Routes"
+msgstr "静态路由"
+
+msgid "Network Backup"
+msgstr "网络备份"
+
+msgid "Diagnosis"
+msgstr "网络测试"
+
+msgid "Service Manage"
+msgstr "服务管理"
+
+msgid "Management Platform"
+msgstr "服务管理"
+
+msgid "Equipment Manage"
+msgstr "设备管理"
+
+msgid "Internet Setting"
+msgstr "上网设置"
+
+msgid "LAN Configuration"
+msgstr "LAN配置"
+
+msgid "WAN Configuration"
+msgstr "WAN配置"
+
+msgid "Network Configuration"
+msgstr "网络配置"
+
+msgid "LAN Setting"
+msgstr "LAN设置"
+
+msgid "WAN Setting"
+msgstr "WAN设置"
+
+msgid "As lan"
+msgstr "关联LAN"
+
+msgid "Factory Reset"
+msgstr "恢复出厂设置"
+
+msgid "Device Reboot"
+msgstr "重启设置"
+
+msgid "DMZ"
+msgstr "DMZ设置"
+
+msgid "Restart now"
+msgstr "立即重启"
+
+msgid "Language Setting"
+msgstr "语言设置"
+
+
+msgid "NTP server"
+msgstr "NTP服务器"
+
+msgid "Router Statuses"
+msgstr "路由状态"
+
+msgid "VPN"
+msgstr "虚拟专用网"
+
+msgid "NTP"
+msgstr "NTP时间"
+
+msgid "NTP time server"
+msgstr "NTP时间服务器"
+
+msgid "Synchronize browser time"
+msgstr "同步浏览器时间"
+
+msgid "PPPoE"
+msgstr "PPPoE拔号"
+
+msgid "DHCP address"
+msgstr "动态地址"
+
+msgid "Static address"
+msgstr "静态地址"
+
+msgid "As lan"
+msgstr "关联LAN"
+
+
+
+msgid "WAN network configuration"
+msgstr "WAN网络设置"
+
+msgid "DHCP Server Settings"
+msgstr "DHCP服务器设置"
+
+msgid "Configurable DHCP Server."
+msgstr "配置DHCP"
+
+msgid "WIFI Setting"
+msgstr "WIFI设置"
+
+msgid "WIFI Client"
+msgstr "WIFI客户端"
+
+msgid "WIFI Access Point"
+msgstr "WIFI无线AP"
+
+msgid "Wireless Settings"
+msgstr "无线设置"
+
+msgid "Configurable WIFI Access Point"
+msgstr "配置无线AP"
+
+msgid "L2TP Client"
+msgstr "L2TP客户端"
+
+msgid "PPTP Client"
+msgstr "PPTP客户端"
+
+msgid "Configurable L2TP access to VPN."
+msgstr "配置对VPN的L2TP访问."
+
+msgid "Configurable PPTP access to VPN."
+msgstr "配置对VPN的PPTP访问."
+
+msgid "Server Address"
+msgstr "服务器地址"
+
+msgid "OpenVPN Settings"
+msgstr "OpenVPN设置"
+
+msgid "IP Address"
+msgstr "IP地址"
+
+msgid "The DMZ host feature allows one local host to be exposed to the Internet for a special-purpose service."
+msgstr "DMZ主机允许一个本地主机暴露在Internet上以实现特殊目的的服务。"
+
+msgid "Date Time"
+msgstr "日期和时间"
+
+msgid "After the wireless gateway is powered off, the date and time settings are not saved. Enable the Sync from network function to keep the date and time current."
+msgstr "设备掉电后，日期时间信息不会保存。建议您开启自动同步模式，保持时间准确。"
+
+msgid "Modify Password"
+msgstr "修改密码"
+
+msgid "Update Firmware"
+msgstr "升级固件"
+
+msgid "minute"
+msgstr "分(m)"
+
+msgid "hour"
+msgstr "时(h)"
+
+msgid "Time Reboot"
+msgstr "定时重启"
+
+msgid "Configure a timed reboot"
+msgstr "配置定时重启"
+
+msgid "Enable the device to restart during the configured time each day (the recommended time is between 23:00 and 6:00 PM)."
+msgstr "启用每天将在配置的时间内重启设备.（建议时间设置在晚上23:00-6:00之间）"
+
+msgid "UNICOM"
+msgstr "中国联通"
+
+msgid "CMOBILE"
+msgstr "中国移动"
+
+msgid "TELECOM"
+msgstr "中国电信"
+
+msgid "Unknown"
+msgstr "未知"
+
+msgid "SIM READY"
+msgstr "已插入卡"
+
+msgid "No card inserted"
+msgstr "未插入卡"
+
+msgid "Service Status"
+msgstr "服务状态"
+
+msgid "Cellular Network"
+msgstr "当前蜂窝网络"
+
+msgid "Cellular Model"
+msgstr "蜂窝模块型号"
+
+msgid "Cellular Version"
+msgstr "蜂窝模块固件版本"
+
+msgid "Cellular Status"
+msgstr "注网状态"
+
+msgid "Temperature"
+msgstr "温度"
+
+msgid "Frequency Band"
+msgstr "频段"
+
+msgid "Signal Quality"
+msgstr "信号质量"
+
+msgid "CEREG"
+msgstr "网络注册信息"
+
+msgid "Configure Device Reboot"
+msgstr "配置设备重新启动"
+
+msgid "tun/tap device"
+msgstr "tun/tap装置"
+
+msgid "Use protocol"
+msgstr "使用协议"
+
+msgid "TCP/UDP port # for both local and remote"
+msgstr "本地和远程的TCP/UDP端口"
+
+msgid "Remote host name or ip address"
+msgstr "主机名或远程ip地址"
+
+msgid "Certificate authority"
+msgstr "证书颁发机构"
+
+msgid "Local certificate"
+msgstr "本地证书"
+
+msgid "Local private key"
+msgstr "本地私钥"
+
+msgid "Set output verbosity"
+msgstr "设置输出详细程度"
+
+msgid "HMAC authentication for packets"
+msgstr "HMAC身份验证"
+
+msgid "Encryption cipher for packets"
+msgstr "数据包加密密码"
+
+msgid "Require explicit key usage on certificate"
+msgstr "要求在证书上显式使用密钥"
+
+msgid "Do not bind to local address and port"
+msgstr "不绑定到本地地址和端口"
+
+msgid "Configure client mode"
+msgstr "配置客户端模式"
+
+msgid "Allow client-to-client traffic"
+msgstr "允许客户端到客户端通信"
+
+msgid "not connected yet."
+msgstr "未连接"
+
+msgid "Auto connect server"
+msgstr "自动重新连接服务器"
+
+msgid "Set Comp_lzo"
+msgstr "使用压缩方式验证客户端证书"
+
+msgid "Linux Command"
+msgstr "Linux进程命令"
+
+msgid "custom"
+msgstr "自定义"
+
+msgid "AT Command"
+msgstr "AT命令"
+
+msgid "VPN Service"
+msgstr "虚拟专用网"
+
+msgid "Metric"
+msgstr "跃点数"
+
+msgid "Configure the priority of this network"
+msgstr "配置此网络优先级"
+
+msgid "Copyright ©2016-2020 Beijing Weilian Comsenz Inc. All rights reserved."
+msgstr "Copyright ©2016-2020 北京伟联科技有限公司"
+
+msgid "Configurable GRE access to VPN."
+msgstr "配置GRE隧道."
+
+msgid "Interface information"
+msgstr "接口信息"
+
+msgid "Tunnel information"
+msgstr "隧道信息"
+
+msgid "Local tunnel address"
+msgstr "本地隧道IPv4"
+
+msgid "SFP(eth4)"
+msgstr "光纤SFP(eth4)"
+
+msgid "If SFP(eth4) selected for the interface, WAN(eth0) will be used as lan"
+msgstr "接口选择光纤SFP(eth4)时，WAN(eth0)将作为LAN口使用"
+
+msgid "Use builtin IPv6-management"
+msgstr "使用内置IPv6管理"
+
+msgid "Serial Number"
+msgstr "序列号"
+
+msgid "MWAN Interface Configuration"
+msgstr "MWAN 接口设置"
+
+msgid "MWAN Member Configuration"
+msgstr "MWAN 成员设置"
+
+msgid "MWAN Policy Configuration"
+msgstr "MWAN 策略设置"
+
+msgid "MWAN Rule Configuration"
+msgstr "MWAN 规则设置"
+
+msgid "Interface"
+msgstr "接口"
+
+msgid "Tracking IP"
+msgstr "跟踪IP"
+
+msgid "Tracking reliability"
+msgstr "跟踪可靠性"
+
+msgid "Ping count"
+msgstr "Ping 次数"
+
+msgid "Ping timeout"
+msgstr "Ping 超时"
+
+msgid "Ping interval"
+msgstr "Ping 间隔"
+
+msgid "Interface down"
+msgstr "接口掉线"
+
+msgid "Interface up"
+msgstr "接口启动"
+
+msgid "Errors"
+msgstr "错误"
+
+msgid "Enabled"
+msgstr "启用"
+
+msgid "Member"
+msgstr "成员"
+
+msgid "Members"
+msgstr "成员"
+
+msgid "Policies"
+msgstr "策略"
+
+msgid "Rule"
+msgstr "规则"
+
+msgid "Weight"
+msgstr "比重"
+
+msgid "Currently Configured Interfaces"
+msgstr "目前配置接口"
+
+msgid "Currently Configured Members"
+msgstr "目前配置成员"
+
+msgid "Currently Configured Policies"
+msgstr "目前配置策略"
+
+msgid "Members assigned"
+msgstr "分配的成员"
+
+msgid "Last resort"
+msgstr "备用成员"
+
+msgid "Member used"
+msgstr "使用的成员"
+
+msgid "unreachable (reject)"
+msgstr "不可达(拒绝)"
+
+msgid "blackhole (drop)"
+msgstr "重新定向(剔除)"
+
+msgid "default (use main routing table)"
+msgstr "默认(使用主路由表)"
+
+msgid "unreachable"
+msgstr "不可达"
+
+msgid "blackhole"
+msgstr "重新定向"
+
+msgid "default"
+msgstr "默认"
+
+msgid "balanced"
+msgstr "均衡"
+
+msgid "Sticky"
+msgstr "粘滞模式"
+
+msgid "Sticky timeout"
+msgstr "粘滞超时"
+
+msgid "Policy assigned"
+msgstr "分配的策略"
+
+msgid "This IP address will be pinged to dermine if the link is up or down. Leave blank to assume interface is always online"
+msgstr "这个IP地址是用于检测接口网络是否在线,留空则假定接口始终在线"
+
+msgid "Acceptable values: 1-100. This many Tracking IP addresses must respond for the link to be deemed up"
+msgstr "可接受的值:1 - 100。这些跟踪IP地址必须响应链接才被认为是正常的"
+
+msgid "Interface will be deemed down after this many failed ping tests"
+msgstr "在多次ping测试失败后，接口将被认为是坏的"
+
+msgid "Downed interface will be deemed up after this many successful ping tests"
+msgstr "在多次ping测试成功后，关闭的接口将被认为是正常的"
+
+msgid "This displays the metric assigned to this interface in /etc/config/network"
+msgstr "这是在/etc/config/network中分配给这个接口的跃点数"
+
+msgid "Acceptable values: 1-1000. Defaults to 1 if not set"
+msgstr "可接受的值:1 - 1000。如果没有设置，默认为1"
+
+msgid "When all policy members are offline use this behavior for matched traffic"
+msgstr "当所有策略成员都离线时，对匹配的流量使用此行为"
+
+msgid "Supports CIDR notation (eg \"192.168.100.0/24\") without quotes"
+msgstr "支持不带引号的CIDR表示法,如(\"192.168.100.0/24\")
+
+msgid "May be entered as a single or multiple port(s) (eg \"22\" or \"80,443\") or as a portrange (eg \"1024:2048\") without quotes"
+msgstr "可以输入一个或多个端口(例如\"22\"或者\"80,443\")或者是一个端口范围(例如\"1024:2048\")不含引号"
+
+msgid "View the contents of /etc/protocols for protocol descriptions"
+msgstr "查看协议描述的/etc/protoclos的内容"
+
+msgid "Traffic from the same source IP address that previously matched this rule within the sticky timeout period will use the same WAN interface"
+msgstr "来自同一源IP地址的流量，如果已经匹配过此规则并且在粘滞超时时间内，将使用相同的WAN接口"
+
+msgid "Seconds. Acceptable values: 1-1000000. Defaults to 600 if not set"
+msgstr "单位为秒。接受的值:1-1000000.留空则使用默认值600秒"
+
+msgid "Name of IPset rule. Requires IPset rule in /etc/dnsmasq.conf (eg \"ipset=/youtube.com/youtube\")"
+msgstr "匹配IPset规则列表名称。需要先配置/etc/dnsmasq.conf中的IPset规则(例如:\"ipset=/youtube.com/youtube\")"
+
+msgid "MWAN supports up to 250 physical and/or logical interfaces<br />"
+msgstr "MWAN最多支持250个物理和/或逻辑接口"
+
+msgid "MWAN requires that all interfaces have a unique metric configured in /etc/config/network"
+msgstr "MWAN要求所有接口必须在设定唯一的网关跃点(wan1和wan2的跃点数不能相同)"
+
+msgid "Names must match the interface name found in /etc/config/network (see advanced tab)"
+msgstr "名称只有wan1和wan2的接口名称有效"
+msgstr "名称可以包含字符A-Z, a-z, 0-9, _ 但不包含空格"
+
+msgid "Interfaces may not share the same name as configured members, policies or rules"
+
+msgid "Names may contain characters A-Z, a-z, 0-9, _ and no spaces"
+msgstr "接口不能与配置的成员、策略或规则中任意一个设置项使用相同的名称"
+
+msgid ""
+"MWAN supports up to 250 physical and/or logical interfaces<br /"
+">MWAN requires that all interfaces have a unique metric configured in /etc/config/network<br /"
+">Names must match the interface name found in /etc/config/network (see advanced tab)<br /"
+">Names may contain characters A-Z, a-z, 0-9, _ and no spaces<br /"
+">Interfaces may not share the same name as configured members, policies or rules"
+msgstr ""
+"MWAN最多支持250个物理和/或逻辑接口<br />"
+"MWAN要求所有接口必须在设定唯一的网关跃点(wan1和wan2的跃点数不能相同)<br />"
+"名称只有wan1和wan2的接口名称有效<br />"
+"名称可以包含字符A-Z, a-z, 0-9, _  但不包含空格<br />"
+"接口不能与配置的成员、策略或规则中任意一个设置项使用相同的名称<br />"
+
+msgid ""
+"Members are profiles attaching a metric and weight to an MWAN interface<br /"
+">Names may contain characters A-Z, a-z, 0-9, _ and no spaces<br /"
+">Members may not share the same name as configured interfaces, policies or rules"
+msgstr ""
+"\"成员\"用来设置每一个MWAN接口的跃点数(既接口优先级)和所占比重。<br />"
+"名称可以包含字符A-Z,a-z, 0-9, _ ,不包含空格<br />"
+"成员不能与配置的接口、策略或规则中任意一个设置项使用相同的名称<br />"
+
+msgid ""
+"Policies are profiles grouping one or more members controlling how MWAN distributes traffic<br /"
+">Member interfaces with lower metrics are used first. Interfaces with the same metric load-balance<br /"
+">Load-balanced member interfaces distribute more traffic out those with higher weights<br /"
+">Names may contain characters A-Z, a-z, 0-9, _ and no spaces. Names must be 15 characters or less<br /"
+">Policies may not share the same name as configured interfaces, members or rules"
+msgstr ""
+"\"策略\"把成员进行分组,告诉MWAN如何分配\"规则\"中使用这一策略的流量<br />"
+"拥有较低跃点数的成员将会被优先使用，拥有相同跃点数的成员把流量进行负载均衡<br />"
+"进行负载均衡的成员之间拥有较高比重的成员将会被分配到更多流量<br />"
+"名称可以包含字符A-Z,a-z, 0-9, _ ,不包含空格。名称应该在15个字符以内<br />"
+"策略不能与配置的接口、成员或规则中任意一个设置项使用相同的名称<br />"
+
+msgid ""
+"Rules specify which traffic will use a particular MWAN policy based on IP address, port or protocol<br /"
+">Rules are matched from top to bottom. Rules below a matching rule are ignored. Traffic not matching any rule is routed using the main routing table<br /"
+">Traffic destined for known (other than default) networks is handled by the main routing table. Traffic matching a rule, but all WAN interfaces for that policy are down will be blackholed<br /"
+">Names may contain characters A-Z, a-z, 0-9, _ and no spaces<br /"
+">Rules may not share the same name as configured interfaces, members or policies"
+msgstr ""
+"规则指定哪些流量将使用特定的MWAN的策略<br />"
+"规则基于IP地址，端口或协议<br />"
+"规则从上到下匹配<br />"
+"匹配规则以下的规则被忽略<br />"
+"不符合任何规则的流量将使用主路由表进行路由<br />"
+"目的地已知(非默认)网络的流量由主路由表处理<br />"
+"流量符合规则，但该策略的所有WAN接口关闭后都会被失效<br />"
+"名称可以包含字符A-Z,a-z, 0-9, _ ,不包含空格<br />"
+"规则不能与配置的接口、成员或策略中任意一个设置项使用相同的名称<br />"
+
+msgid "Load Balancing"
+msgstr "负载均衡"
+
+msgid "MWAN Interface Live Status"
+msgstr "MWAN接口在线状态"
+
+msgid "MWAN Interface Systemlog"
+msgstr "MWAN接口日志"
+
+msgid "MWAN Detailed Status"
+msgstr "MWAN详细状况"
+
+msgid "Interface Status"
+msgstr "接口状况"
+
+msgid "Detailed Status"
+msgstr "详细状况"
+
+msgid "IPset"
+msgstr "IP设置"
+
+msgid "" 
+"<br /><br /><font color=\"ff0000\"><strong>WARNING: some interfaces have a higher reliability requirement than there are tracking IP addresses!</strong></font>"
+msgstr ""
+"<br /><br /><font color=\"ff0000\"><strong>警告:有些接口在主路由表中没有默认路由!</strong></font>"
+
+msgid "" 
+"WARNING: some interfaces have a higher reliability requirement than there are tracking IP addresses!"
+msgstr ""
+"警告:有些接口在主路由表中没有默认路由!"
+
+msgid "Higher reliability requirement than there are tracking IP addresses"
+msgstr "对可靠性的要求比跟踪IP地址高"
+
+msgid "No default route in the main routing table"
+msgstr "主路由表中没有缺省路由"
+
+msgid "Configured incorrectly or not at all in /etc/config/network"
+msgstr "网络接口配置错误或尚未配置"
+
+msgid "No metric configured in /etc/config/network"
+msgstr "网络接口未设定跃点数"
+
+msgid "Duplicate metric configured in /etc/config/network"
+msgstr "多个网络接口设定了相同的跃点数"
+
+msgid "Name exceeds 15 characters"
+msgstr "名称超过15个字符"
+
+msgid "WARNING: Some policies have names exceeding the maximum of 15 characters!"
+msgstr "警告:部分策略的名称超过了最大15个字符!"
+
+msgid "MWAN Policy Configuration - %s"
+msgstr "MWAN 策略配置 - %s"
+
+msgid "MWAN Interface Configuration - %s"
+msgstr "MWAN 接口配置 - %s"
+
+msgid "MWAN Member Configuration - %s"
+msgstr "MWAN 成员配置 - %s"
+
+msgid "MWAN Rule Configuration - %s"
+msgstr "MWAN 规则配置 - %s"
+
+msgid "<strong>There are currently"
+msgstr "<strong>当前配置了"
+
+msgid "of 250 supported interfaces configured</strong>"
+msgstr "个接口(最大支持250)</strong>"
+
+msgid "<font color=\"ff0000\"><strong>WARNING:"
+msgstr "<font color=\"ff0000\"><strong>警告: 当前已配置"
+
+msgid "interfaces are configured exceeding the maximum of 250!</strong></font>"
+msgstr "个接口，超出了250个!</strong></font>"
+
+msgid "<br /><br /><font color=\"ff0000\"><strong>WARNING: some interfaces have a higher reliability requirement than there are tracking IP addresses!</strong></font>"
+msgstr "<br /><br /><font color=\"ff0000\"><strong>警告: 部分接口的可靠性要求比跟踪IP地址高!</strong></font>"
+
+msgid "<br /><br /><font color=\"ff0000\"><strong>WARNING: some interfaces have no default route in the main routing table!</strong></font>"
+msgstr "<br /><br /><font color=\"ff0000\"><strong>警告: 部分接口在主路由表中没有缺省路由!</strong></font>"
+
+msgid "<br /><br /><font color=\"ff0000\"><strong>WARNING: some interfaces are configured incorrectly or not at all in /etc/config/network!</strong></font>"
+msgstr "<br /><br /><font color=\"ff0000\"><strong>警告: 部分接口配置错误或没有配置!</strong></font>"
+
+msgid "<br /><br /><font color=\"ff0000\"><strong>WARNING: some interfaces have no metric configured in /etc/config/network!</strong></font>"
+msgstr "<br /><br /><font color=\"ff0000\"><strong>警告: 部分接口尚未设定跃点数!</strong></font>"
+
+msgid "<br /><br /><font color=\"ff0000\"><strong>WARNING: some interfaces have duplicate metrics configured in /etc/config/network!</strong></font>"
+msgstr "<br /><br /><font color=\"ff0000\"><strong>警告: 部分接口使用相同的跃点数!</strong></font>"
+
+msgid "<font color=\"ff0000\"><strong>WARNING: this interface has a higher reliability requirement than there are tracking IP addresses!</strong></font>"
+msgstr "<font color=\"ff0000\"><strong>警告: 此接口的可靠性要求比跟踪IP地址高!</strong></font>"
+
+msgid "<font color=\"ff0000\"><strong>WARNING: this interface has no default route in the main routing table!</strong></font>"
+msgstr "<font color=\"ff0000\"><strong>警告: 此接口在主路由表中没有缺省路由!</strong></font>"
+
+msgid "<font color=\"ff0000\"><strong>WARNING: this interface is configured incorrectly or not at all in /etc/config/network!</strong></font>"
+msgstr "<font color=\"ff0000\"><strong>警告: 此接口配置错误或没有配置!</strong></font>"
+
+msgid "<font color=\"ff0000\"><strong>WARNING: this interface has no metric configured in /etc/config/network!</strong></font>"
+msgstr "<font color=\"ff0000\"><strong>警告: 此接口尚未设定跃点数!</strong></font>"
+
+msgid "<font color=\"ff0000\"><strong>WARNING: this and other interfaces have duplicate metrics configured in /etc/config/network!</strong></font>"
+msgstr "<font color=\"ff0000\"><strong>警告: 此接口与其他接口使用了相同的跃点数!</strong></font>"
+
+msgid "<font color=\"ff0000\"><strong>WARNING: Some policies have names exceeding the maximum of 15 characters!</strong></font>"
+msgstr "<font color=\"ff0000\"><strong>警告: 部分策略的名称超过了最大15个字符!</strong></font>"
+
+msgid "<font color=\"ff0000\"><strong>WARNING: this policy's name is"
+msgstr "<font color=\"ff0000\"><strong>警告: 此策略名称长度为"
+
+msgid "characters exceeding the maximum of 15!</strong></font>"
+msgstr "个字符（最大值15）!</strong></font>"
+
+msgid "Yes"
+msgstr "是"
+
+msgid "No"
+msgstr "否"
+
+msgid "No MWAN systemlog history found"
+msgstr "未查询到MWAN历史记录"
+
+msgid "Last 50 MWAN systemlog entries. Newest entries sorted at the top :"
+msgstr "最近50条MWAN历史记录。最新的条目在顶部排序:"
+
+msgid "No MWAN interfaces found"
+msgstr "未找到MWAN接口"
+
+msgid "Offline"
+msgstr "离线"
+
+msgid "Online (tracking active)"
+msgstr "在线(主动探测)"
+
+msgid "Online (tracking off)"
+msgstr "在线(关闭探测)"
+
+msgid "No detailed status information available"
+msgstr "无详细的状态信息"
+
+msgid ""
+"This section allows you to modify the contents of /etc/hotplug.d/iface/16-mwancustom<br />"
+"This is useful for running system commands and/or scripts based on interface ifup or ifdown hotplug events<br /><br />"
+"Notes:<br />"
+"The first line of the script must be &#34;#!/bin/sh&#34; without quotes<br />"
+"Lines beginning with # are comments and are not executed<br /><br />"
+"Available variables:<br />"
+"$ACTION is the hotplug event (ifup, ifdown)<br />"
+"$INTERFACE is the interface name (wan1, wan2, etc.)<br />"
+"$DEVICE is the device name attached to the interface (eth0.1, eth1, etc.)"
+msgstr ""
+"此处介绍如何修改“/etc/hotplug.d/iface/16-mwancustom”文件内容。<br />"
+"这对于基于接口ifup或ifdown热插拔事件运行系统命令和/或脚本非常有用。<br />"
+"注:<br />"
+"脚本的第一行必须是“#!”/bin/sh“没有引号。<br />"
+"以#开头的行是注释，不会执行。<br />"
+"可用的变量:<br />"
+"$ACTION是热插拔事件(如果up，如果down)<br />"
+"$INTERFACE是接口名称(wan1, wan2等)<br />"
+"$DEVICE是附加到接口的设备名称(eth0.1, eth1等)<br />"
+
+msgid "This section allows you to modify the contents of /etc/config/mwan3"
+msgstr "此处修改“/etc/config/mwan3”文件内容"
+
+msgid "This section allows you to modify the contents of /etc/config/network"
+msgstr "此处修改“/etc/config/network”文件内容"
+
+msgid "This section allows you to modify the contents of /etc/config/wireless"
+msgstr "此处修改“/etc/config/wireless”文件内容"
+
+msgid "Restore default hotplug script"
+msgstr "恢复默认热插拔脚本"
+
+msgid "Hotplug Script"
+msgstr "热插拔脚本"
+
+msgid "MWAN Config"
+msgstr "MWAN配置文件"
+
+msgid "Wireless Config"
+msgstr "无线WIFI配置文件"
+
+msgid "Network Config"
+msgstr "网络配置文件"
+
+msgid "Troubleshooting"
+msgstr "故障排除"
+
+msgid "MWAN Interface Diagnostics"
+msgstr "MWAN接口诊断"
+
+msgid "MWAN Service Control"
+msgstr "MWAN服务控制"
+
+msgid "Ping default gateway"
+msgstr "PING缺省路由"
+
+msgid "Ping tracking IP"
+msgstr "PING跟踪IP"
+
+msgid "Check IP rules"
+msgstr "查询IP规则"
+
+msgid "Check routing table"
+msgstr "查询路由表"
+
+msgid "Hotplug ifup"
+msgstr "开启热插拔"
+
+msgid "Hotplug ifdown"
+msgstr "关闭热插拔"
+
+msgid "Restart MWAN"
+msgstr "重启MWAN"
+
+msgid "Stop MWAN"
+msgstr "关闭MWAN"
+
+msgid "Start MWAN"
+msgstr "开启MWAN"
+
+msgid "Diagnostic Results"
+msgstr "诊断结果"
+
+msgid "Advanced"
+msgstr "高级"
+
+msgid "Export System Log"
+msgstr "导出系统日志"
+
+msgid "Export Modem Log"
+msgstr "导出拨号日志"
+
+msgid ""
+"Follow this link<br />You will find more configuration"
+msgstr ""
+"打开这个链接<br />你将会得到更多关于网络接口的配置"
+
+msgid "Auto-negotiation"
+msgstr "网口自动协商"
+
+msgid "Speed"
+msgstr "网口速率"
+
+msgid "Duplex"
+msgstr "双工模式"
+
+msgid "Half"
+msgstr "半双工"
+
+msgid "Full"
+msgstr "全双工"

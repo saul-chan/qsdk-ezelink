@@ -1,0 +1,30 @@
+#!/bin/sh /etc/rc.common
+
+START=99
+SERVICE_WRITE_PID=1
+SERVICE_DAEMONIZE=1
+
+start() {
+	enable=$(uci -q get system.@ttyd[0].enable)
+	if [ -n $enable ] && [ $enable -eq 1 ];then
+		port=$(uci -q get system.@ttyd[0].listenport)
+		logger -t TTYD 'Starting ttyd service'
+		service_start /usr/bin/ttyd -p $port login
+	fi
+	return 0
+}
+
+stop() {
+	if [ -n "`pidof ttyd`" ]; then
+		logger -t TTYD 'Shutting down ttyd service'
+		service_stop /usr/bin/ttyd
+	fi
+	return 0
+}
+
+restart() {
+	logger -t TTYD 'Restarting ttyd service'
+	stop
+	sleep 2 # give time to shutdown
+	start
+}

@@ -1,0 +1,258 @@
+#!/bin/sh /etc/rc.common
+START=80
+NAME=slkvpn
+
+enabled=$(uci -q get slkvpn.sample.enabled)
+mode=$(uci -q get slkvpn.sample.mode)
+serviceonly=$(uci -q get slkvpn.sample.serviceonly)
+
+READ_Config(){
+	cascade_serverpwd=$(uci -q get slkvpn.sample.cascade_serverpwd)
+	cascade_serverpwd_old=$(uci -q get slkvpn.sample.cascade_serverpwd_old)
+	cascade_name=$(uci -q get slkvpn.sample.cascade_name)
+	cascade_name_old=$(uci -q get slkvpn.sample.cascade_name_old)
+	cascade_host_name=$(uci -q get slkvpn.sample.cascade_host_name)
+	cascade_port=$(uci -q get slkvpn.sample.cascade_port)
+	cascade_hubname=$(uci -q get slkvpn.sample.cascade_hubname)
+	cascade_username=$(uci -q get slkvpn.sample.cascade_username)
+	cascade_userpwd=$(uci -q get slkvpn.sample.cascade_userpwd)
+	
+	server_server_pwd=$(uci -q get slkvpn.sample.server_server_pwd)
+	server_server_pwd_old=$(uci -q get slkvpn.sample.server_server_pwd_old)
+	server_hubname=$(uci -q get slkvpn.sample.server_hubname)
+	server_hubname_old=$(uci -q get slkvpn.sample.server_hubname_old)
+	server_hubpwd=$(uci -q get slkvpn.sample.server_hubpwd)
+	server_username=$(uci -q get slkvpn.sample.server_username)
+	server_userpwd=$(uci -q get slkvpn.sample.server_userpwd)
+	server_snatenable=$(uci -q get slkvpn.sample.server_snatenable)
+	server_snat_host=$(uci -q get slkvpn.sample.server_snat_host)
+	server_snat_netmask=$(uci -q get slkvpn.sample.server_snat_netmask)
+	server_dhcpenable=$(uci -q get slkvpn.sample.server_dhcpenable)
+	server_dhcp_startpoint=$(uci -q get slkvpn.sample.server_dhcp_startpoint)
+	server_dhcp_endpoint=$(uci -q get slkvpn.sample.server_dhcp_endpoint)
+	server_dhcp_netmask=$(uci -q get slkvpn.sample.server_dhcp_netmask)
+	server_dhcp_ltime=$(uci -q get slkvpn.sample.server_dhcp_ltime)
+	server_dhcp_gw=$(uci -q get slkvpn.sample.server_dhcp_gw)
+	server_dhcp_dns=$(uci -q get slkvpn.sample.server_dhcp_dns)
+	
+	localbridge=$(uci -q get slkvpn.sample.localbridge)
+	istap=$(uci -q get slkvpn.sample.tap)
+}
+
+
+
+verifyopts(){
+	local optserver=0
+	for o in $mode; do
+		if [ "$o" == "server" ]; then
+			optserver=1
+			break
+		fi
+	done
+	if [ $optserver == 1 ]; then
+		mode="server"
+	fi
+}
+
+sendcmd(){
+	echo $1
+	sleep 1
+}
+
+kill_exe()
+{
+	if [ $( pgrep -f $1 | wc -l ) -ne 0 ];then
+		kk=$(pgrep -f $1)
+		kill -9 $kk
+	fi
+}
+
+managerservice(){
+	READ_Config
+	if [ "$mode" == "bridge" ];then														#配置作为BRIDGE
+		(
+		sleep 1
+		sendcmd "1"																		#选择vpncmd命令接入模式 1.SERVER/BRIDGE 2.CLIENT 3.TOOL
+		sendcmd "127.0.0.1:5555"  														#接入BRIDGE的host name：port 127.0.0.1:443
+		sendcmd ""																		#选择接入的Hub,不填写进入admin模式
+		if [ -n "$cascade_serverpwd" ];then												
+			if [ -n "$cascade_serverpwd_old" ];then
+				sendcmd "$cascade_serverpwd_old"												#如果设置了admin密钥，需要通过密钥登录
+			fi
+			sendcmd "ServerPasswordSet $cascade_serverpwd"								#设置admin密钥
+		fi	
+		sendcmd "Hub BRIDGE"															#默认已存在Hub BRIDGE，进入配置Hub
+		if [ -n "$localbridge" ];then
+			if [ $istap -eq 1 ];then
+				sendcmd "BridgeCreate BRIDGE /DEVICE:$localbridge /TAP:yes"					#为该Hub创建本地网桥
+			else
+				sendcmd "BridgeCreate BRIDGE /DEVICE:$localbridge /TAP:no"
+			fi
+		fi
+		if [ -n "$cascade_host_name" ] && [ -n "$cascade_port" ] && [ -n "$cascade_hubname" ] && [ -n "$cascade_username" ];then
+			if [ -n "$cascade_name_old" ];then
+				sendcmd "CascadeDelete $cascade_name_old"									#每次更改级联连接配置前将该Cascade删除
+			fi
+			sleep 1
+			sendcmd "CascadeCreate $cascade_name /SERVER:$cascade_host_name:$cascade_port /HUB:$cascade_hubname /USERNAME:$cascade_username" #创建Cascade
+			if [ -n "$cascade_userpwd" ];then
+				sendcmd "CascadePasswordSet $cascade_name /PASSWORD:$cascade_userpwd /TYPE:standard" #设置用于验证服务器的用户名的密码
+			fi
+			sendcmd "CascadeOnline $cascade_name"										#启用级联连接
+		fi
+		sendcmd "exit")|vpncmd >/tmp/slkvpn.log
+		if [ -n "$cascade_name" ];then
+			uci set slkvpn.sample.cascade_name_old=$cascade_name
+			uci commit slkvpn
+		fi
+		if [ -n "$cascade_serverpwd" ];then
+			uci set slkvpn.sample.cascade_serverpwd_old=$cascade_serverpwd
+			uci commit slkvpn
+		fi
+	fi
+	
+	if [ "$mode" == "server" ];then														#配置作为SERVER
+		(
+		sleep 1
+		sendcmd "1" 																	#选择vpncmd命令接入模式 1.SERVER/BRIDGE 2.CLIENT 3.TOOL
+		sendcmd "127.0.0.1:5555" 														#接入SERVER的host name：port 127.0.0.1:443
+		sendcmd ""																		#选择接入的Hub,不填写进入admin模式
+		if [ -n "$server_server_pwd" ];then
+			if [ -n "$server_server_pwd_old" ];then
+				sendcmd "$server_server_pwd_old"												#如果设置了admin密钥，需要通过密钥登录
+			fi
+			sendcmd "ServerPasswordSet $server_server_pwd"								#设置admin密钥
+		fi
+		if [ -n "$server_hubname" ];then
+			if [ -n "$server_hubname_old" ];then
+				sendcmd "HubDelete $server_hubname_old"										#每次更改Hub配置前将该Hub删除
+			fi
+			if [ -n "$server_hubpwd" ];then												#创建Hub
+				sendcmd "HubCreate $server_hubname /PASSWORD:$server_hubpwd"			
+			elif [ -n "$server_server_pwd" ];then
+				sendcmd "HubCreate $server_hubname /PASSWORD:$server_server_pwd"		#不设置Hub密钥，则默认设定为admin密钥
+			else
+				sendcmd "HubCreate $server_hubname /PASSWORD:"
+			fi
+			sendcmd "Hub $server_hubname"													#Hub配置
+			if [ -n "$server_username" ];then
+				sendcmd "UserCreate $server_username /GROUP: /REALNAME: /NOTE:"				#为该Hub添加一个用户
+				if [ -n "$server_userpwd" ];then
+					sendcmd "UserPasswordSet $server_username /PASSWORD:$server_userpwd"	#设置用户密钥
+				fi
+			fi
+			if [ -n "$localbridge" ];then
+				if [ $istap -eq 1 ];then
+					sendcmd "BridgeCreate $server_hubname /DEVICE:$localbridge /TAP:yes"					#为该Hub创建本地网桥
+				else
+					sendcmd "BridgeCreate $server_hubname /DEVICE:$localbridge /TAP:no"
+				fi
+			fi
+			if [ -z "$server_snatenable" ] || [ $server_snatenable -ne 0 ];then				#为该Hub开启虚拟SNAT功能
+				sendcmd "SecureNatEnable"
+				if [ -n "$server_snat_host" ] ;then											#虚拟SNAT主机接口配置
+					if [ -n "$server_snat_netmask" ];then
+						sendcmd "SecureNatHostSet /MAC:none /IP:$server_snat_host /MASK:$server_snat_netmask"
+					else
+						sendcmd "SecureNatHostSet /MAC:none /IP:$server_snat_host /MASK:none"
+					fi
+					if [ -z "$server_dhcpenable" ] || [ $server_dhcpenable -ne 0 ];then		#虚拟DHCP服务器配置
+						sendcmd "DhcpEnable"
+						if [ -n "$server_dhcp_startpoint" ] && [ -n "$server_dhcp_endpoint" ] && [ -n "$server_dhcp_netmask" ];then
+							if [ -n "$server_dhcp_gw" ];then									#推送至客户端的网关和DNS在不填写的情况下取虚拟SNAT主机接口IP地址
+								server_dhcp_gw="$server_snat_host"
+							fi
+							if [ -n "$server_dhcp_dns" ];then
+								server_dhcp_dns="$server_snat_host"
+							fi
+							sendcmd "DhcpSet /START:$server_dhcp_startpoint /END:$server_dhcp_endpoint /MASK:$server_dhcp_netmask /EXPIRE:$server_dhcp_ltime /GW:$server_dhcp_gw /DNS:$server_dhcp_dns /DNS2:none /DOMAIN:none /LOG:no"
+						fi
+					else
+						sendcmd "DhcpDisable"
+					fi
+				fi
+			else
+				sendcmd "SecureNatDisable"
+			fi
+		fi
+		echo "exit")|vpncmd >/tmp/slkvpn.log
+		if [ -n "$server_hubname" ];then
+			uci set slkvpn.sample.server_hubname_old=$server_hubname
+			uci commit slkvpn
+		fi
+		if [ -n "$server_server_pwd" ];then
+			uci set slkvpn.sample.server_server_pwd_old=$server_server_pwd
+			uci commit slkvpn
+		fi
+	fi
+}
+
+start(){
+	stop
+	if [ -z "$enabled" ] || [ "$enable" -eq "0" ]; then
+		exit
+	fi
+	
+	verifyopts
+	for o in $mode; do
+		if [ "$o" == "bridge" ]; then
+			logger -t 'softethervpn' "Starting softswitcher bridge service."
+			/usr/bin/env LANG=en_US.UTF-8 /usr/libexec/softethervpn/vpnbridge start
+		elif [ "$o" == "client" ]; then
+			logger -t 'softethervpn' "Starting softswitcher client service."
+			/usr/bin/env LANG=en_US.UTF-8 /usr/libexec/softethervpn/vpnclient start
+		elif [ "$o" == "server" ]; then
+			logger -t 'softethervpn' "Starting softswitcher server service."
+			/usr/bin/env LANG=en_US.UTF-8 /usr/libexec/softethervpn/vpnserver start
+		else
+			logger -t 'softethervpn' "Starting softswitcher slkvpn_${o} service fail."
+		fi
+	done
+	if [ -z "$serviceonly" ] || [ $serviceonly -ne 1 ];then
+		managerservice
+	fi
+}
+
+stop(){
+	logger -t 'softethervpn' "Stopping softswitcher bridge service."
+	/usr/bin/env LANG=en_US.UTF-8 /usr/libexec/softethervpn/vpnbridge stop
+	
+	logger -t 'softethervpn' "Stopping softswitcher client service." 
+	/usr/bin/env LANG=en_US.UTF-8 /usr/libexec/softethervpn/vpnclient stop
+	
+	logger -t 'softethervpn' "Stopping softswitcher server service." 
+	/usr/bin/env LANG=en_US.UTF-8 /usr/libexec/softethervpn/vpnserver stop
+	
+	kill_exe "/usr/libexec/softethervpn/vpnbridge"
+	kill_exe "/usr/libexec/softethervpn/vpnclient"
+	kill_exe "/usr/libexec/softethervpn/vpnserver"
+}
+
+# enableit(){
+        # uci set ssw.@ssw[0].enable='1'
+        # uci commit ssw     
+# }                     
+          
+# disableit(){
+        # uci set ssw.@ssw[0].enable='0'
+        # uci commit ssw                                                    
+# }           
+
+disable() {
+        name="$(basename "${initscript}")"                                                           
+        rm -f "$IPKG_INSTROOT"/etc/rc.d/S??$name
+        rm -f "$IPKG_INSTROOT"/etc/rc.d/K??$name
+}                                                                                                   
+                    
+enable() {          
+        err=1    
+        name="$(basename "${initscript}")"
+	[ "$START" ] && \
+                ln -sf "/etc/init.d/$name" "$IPKG_INSTROOT/etc/rc.d/S${START}${name##S[0-9][0-9]}" && \
+                err=0                                                                                
+        [ "$STOP" ] && \
+                ln -sf "/etc/init.d/$name" "$IPKG_INSTROOT/etc/rc.d/K${STOP}${name##K[0-9][0-9]}" && \
+                err=0                                                                               
+        return $err                             
+}
+

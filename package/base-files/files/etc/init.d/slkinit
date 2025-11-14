@@ -1,0 +1,18 @@
+#!/bin/sh /etc/rc.common
+# Copyright (C) 2014 OpenWrt.org
+
+START=90
+
+start()
+{
+	ser2net
+	lua /etc/slkapp/udp.lua &
+	
+	/bin/sh /etc/slkapp/led_online_ctrl &
+	# ethtool -s eth0 speed 10 duplex full autoneg off
+	# ethtool -s eth1 speed 10 duplex full autoneg off
+}
+
+
+
+

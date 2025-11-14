@@ -1,0 +1,65 @@
+# contents below built automatically by configure; do not edit by hand
+mibgroup_list_ft= \
+	mibgroup/agent/extend.ft \
+	mibgroup/host/hr_device.ft \
+	mibgroup/host/hr_disk.ft \
+	mibgroup/host/hr_filesys.ft \
+	mibgroup/host/hr_network.ft \
+	mibgroup/host/hr_partition.ft \
+	mibgroup/host/hr_proc.ft \
+	mibgroup/host/hr_storage.ft \
+	mibgroup/host/hr_system.ft \
+	mibgroup/ieee802dot11.ft \
+	mibgroup/mibII/at.ft \
+	mibgroup/mibII/icmp.ft \
+	mibgroup/mibII/ip.ft \
+	mibgroup/mibII/snmp_mib.ft \
+	mibgroup/mibII/sysORTable.ft \
+	mibgroup/mibII/system_mib.ft \
+	mibgroup/mibII/tcp.ft \
+	mibgroup/mibII/udp.ft \
+	mibgroup/mibII/vacm_context.ft \
+	mibgroup/mibII/vacm_vars.ft \
+	mibgroup/snmpv3/snmpEngine.ft \
+	mibgroup/snmpv3/snmpMPDStats.ft \
+	mibgroup/snmpv3/usmStats.ft \
+	mibgroup/snmpv3/usmUser.ft \
+	mibgroup/ucd-snmp/disk.ft \
+	mibgroup/ucd-snmp/dlmod.ft \
+	mibgroup/ucd-snmp/extensible.ft \
+	mibgroup/ucd-snmp/loadave.ft \
+	mibgroup/ucd-snmp/memory.ft \
+	mibgroup/ucd-snmp/pass.ft \
+	mibgroup/ucd-snmp/pass_persist.ft \
+	mibgroup/ucd-snmp/proc.ft \
+	mibgroup/ucd-snmp/vmstat.ft \
+	mibgroup/util_funcs.ft \
+	mibgroup/util_funcs/header_simple_table.ft \
+	mibgroup/if-mib/ifXTable/ifXTable.ft \
+	mibgroup/mibII/kernel_linux.ft \
+	mibgroup/mibII/ipAddr.ft \
+	mibgroup/mibII/var_route.ft \
+	mibgroup/mibII/route_write.ft \
+	mibgroup/mibII/updates.ft \
+	mibgroup/mibII/tcpTable.ft \
+	mibgroup/mibII/udpTable.ft \
+	mibgroup/util_funcs/header_generic.ft \
+	mibgroup/tunnel/tunnel.ft \
+	mibgroup/ucd-snmp/pass_common.ft \
+	mibgroup/hardware/cpu/cpu.ft \
+	mibgroup/hardware/cpu/cpu_linux.ft \
+	mibgroup/hardware/memory/hw_mem.ft \
+	mibgroup/hardware/memory/memory_linux.ft \
+	mibgroup/if-mib/data_access/interface.ft \
+	mibgroup/if-mib/ifTable/ifTable_interface.ft \
+	mibgroup/if-mib/ifTable/ifTable_data_access.ft \
+	mibgroup/if-mib/ifTable/ifTable.ft \
+	mibgroup/if-mib/ifXTable/ifXTable_interface.ft \
+	mibgroup/if-mib/ifXTable/ifXTable_data_access.ft \
+	mibgroup/if-mib/data_access/interface_linux.ft \
+	mibgroup/if-mib/data_access/interface_ioctl.ft \
+	mibgroup/ip-mib/data_access/ipaddress_common.ft \
+	mibgroup/ip-mib/data_access/ipaddress_linux.ft \
+	mibgroup/ip-mib/data_access/ipaddress_ioctl.ft
+
+# end configure generated code

@@ -1,0 +1,3 @@
+source "drivers/fx650_ep_drv/modem/sipc/Kconfig"
+source "drivers/fx650_ep_drv/modem/mcd/Kconfig"
+source "drivers/fx650_ep_drv/modem/pcie/Kconfig"

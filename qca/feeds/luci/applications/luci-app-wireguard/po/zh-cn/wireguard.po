@@ -1,0 +1,206 @@
+#
+# Yangfl <mmyangfl@gmail.com>, 2018-2019.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: \n"
+"POT-Creation-Date: \n"
+"PO-Revision-Date: 2021-11-27 23:39+0000\n"
+"Last-Translator: Eric <spice2wolf@gmail.com>\n"
+"Language-Team: Chinese (Simplified) <https://hosted.weblate.org/projects/"
+"openwrt/luciapplicationswireguard/zh-cn/>\n"
+"Language: zh-cn\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+"X-Generator: Weblate 4.10-dev\n"
+
+#: applications/luci-app-wireguard/luasrc/view/wireguard.htm:149
+msgid "Allowed IPs"
+msgstr "允许的 IP"
+
+#: applications/luci-app-wireguard/luasrc/view/wireguard.htm:236
+#: applications/luci-app-wireguard/luasrc/view/wireguard.htm:270
+msgid "Collecting data..."
+msgstr "正在收集数据…"
+
+#: applications/luci-app-wireguard/luasrc/view/wireguard.htm:231
+msgid "Configuration"
+msgstr "配置"
+
+#: applications/luci-app-wireguard/luasrc/view/wireguard.htm:170
+msgid "Data Received"
+msgstr "已接收"
+
+#: applications/luci-app-wireguard/luasrc/view/wireguard.htm:171
+msgid "Data Transmitted"
+msgstr "已发送"
+
+#: applications/luci-app-wireguard/luasrc/view/wireguard.htm:144
+msgid "Endpoint"
+msgstr "传输端点"
+
+#: applications/luci-app-wireguard/luasrc/view/wireguard.htm:131
+msgid "Firewall Mark"
+msgstr "防火墙标识"
+
+#: applications/luci-app-wireguard/luasrc/view/wireguard.htm:200
+msgid "Interface"
+msgstr "接口"
+
+#: applications/luci-app-wireguard/luasrc/view/wireguard.htm:116
+msgid "Interface does not have a public key!"
+msgstr "接口没有配置公钥！"
+
+#: applications/luci-app-wireguard/luasrc/view/wireguard.htm:166
+msgid "Latest Handshake"
+msgstr "上次握手"
+
+#: applications/luci-app-wireguard/luasrc/view/wireguard.htm:125
+msgid "Listen Port"
+msgstr "监听端口"
+
+#: applications/luci-app-wireguard/luasrc/view/wireguard.htm:81
+msgid "Never"
+msgstr "永不"
+
+#: applications/luci-app-wireguard/luasrc/view/wireguard.htm:262
+msgid "Peer"
+msgstr "对端"
+
+#: applications/luci-app-wireguard/luasrc/view/wireguard.htm:156
+msgid "Persistent Keepalive"
+msgstr "Keepalive 间隔（秒）"
+
+#: applications/luci-app-wireguard/luasrc/view/wireguard.htm:119
+#: applications/luci-app-wireguard/luasrc/view/wireguard.htm:139
+msgid "Public Key"
+msgstr "公钥"
+
+#: applications/luci-app-wireguard/luasrc/view/wireguard.htm:202
+msgid "Show/Hide QR-Code"
+msgstr "显示/隐藏 二维码"
+
+#: applications/luci-app-wireguard/luasrc/view/wireguard.htm:222
+msgid ""
+"The QR-Code works per wg interface, it will be refreshed with every manual "
+"page reload and transfers the following information:"
+msgstr ""
+"二维码可用于每个 WireGuard 接口，每次手动刷新页面时都会刷新，并传递以下信息："
+
+#: applications/luci-app-wireguard/luasrc/view/wireguard.htm:190
+msgid "This section contains no values yet"
+msgstr "尚无任何配置"
+
+#: applications/luci-app-wireguard/root/usr/share/luci/menu.d/luci-app-wireguard.json:3
+msgid "WireGuard"
+msgstr "WireGuard"
+
+#: applications/luci-app-wireguard/luasrc/view/wireguard.htm:182
+msgid "WireGuard Status"
+msgstr "WireGuard 状态"
+
+#: applications/luci-app-wireguard/luasrc/view/wireguard.htm:223
+msgid ""
+"[Interface] A random, on the fly generated 'PrivateKey', the key will not be "
+"saved on the router"
+msgstr ""
+"[接口] 一个随机、动态生成的“私钥（PrivateKey）”，密钥不会保存在路由器上"
+
+#: applications/luci-app-wireguard/luasrc/view/wireguard.htm:224
+msgid ""
+"[Peer] The 'PublicKey' of that wg interface and the 'AllowedIPs' with the "
+"default of '0.0.0.0/0, ::/0' to allow sending traffic to any IPv4 and IPv6 "
+"address"
+msgstr ""
+"[对端] 该 WireGuard 接口的“公钥（PublicKey）”和默认值为“0.0.0.0/0, ::/0”的“允"
+"许 IP 列表（AllowedIPs）”，将允许将流量发送到任意 IPv4 和 IPv6 地址"
+
+#: applications/luci-app-wireguard/luasrc/view/wireguard.htm:91
+msgid "h ago"
+msgstr "小时前"
+
+#: applications/luci-app-wireguard/luasrc/view/wireguard.htm:89
+msgid "m ago"
+msgstr "分钟前"
+
+#: applications/luci-app-wireguard/luasrc/view/wireguard.htm:93
+msgid "over a day ago"
+msgstr "超过一天前"
+
+#: applications/luci-app-wireguard/luasrc/view/wireguard.htm:87
+msgid "s ago"
+msgstr "秒前"
+
+msgid "Private Key"
+msgstr "私钥"
+
+msgid "Required. Base64-encoded private key for this interface."
+msgstr "此接口的base64编码私钥，必须填写。"
+
+msgid "Optional. UDP port used for outgoing and incoming packets."
+msgstr "用于传出和传入数据的UDP端口，留空则选择随机一个端口。"
+
+msgid "random"
+msgstr "随机"
+
+msgid "Recommended. IP addresses of the WireGuard interface."
+msgstr "此WireGuard接口的IP地址，建议填写。"
+
+msgid "IP Addresses"
+msgstr "IP 地址"
+
+msgid "Peers"
+msgstr "对端"
+
+msgid "Further information about WireGuard interfaces and peers."
+msgstr "配置WireGuard和Peer的更多信息。"
+
+msgid "Required. Base64-encoded public key of peer."
+msgstr "对端的base64编码公钥，必须填写。"
+
+msgid "Preshared Key"
+msgstr "预共享密钥"
+
+msgid "Optional. Base64-encoded preshared key. Adds in an additional layer of symmetric-key cryptography for post-quantum resistance."
+msgstr "base64编码的预共享密钥，可选。"
+
+msgid "Required. IP addresses and prefixes that this peer is allowed to use inside the tunnel. Usually the peer's tunnel IP addresses and the networks the peer routes through the tunnel."
+msgstr "允许对端在隧道中使用的IP地址和前缀，通常是对端的隧道IP地址和通过隧道的路由网络，必须填写。"
+
+msgid "Route Allowed IPs"
+msgstr "路由允许的IP"
+
+msgid "Optional. Create routes for Allowed IPs for this peer."
+msgstr "为对端创建允许IP的路由，可选。"
+
+msgid "Endpoint Host"
+msgstr "对端主机"
+
+msgid "Optional. Host of peer. Names are resolved prior to bringing up the interface."
+msgstr "对端的地址或域名，可选。"
+
+msgid "Endpoint Port"
+msgstr "对端端口"
+
+msgid "Optional. Port of peer."
+msgstr "对端的监听端口，可选。"
+
+msgid "Persistent Keep Alive"
+msgstr "持续Keep-Alive"
+
+msgid "Optional. Seconds between keep alive messages. Default is 0 (disabled). Recommended value if this device is behind a NAT is 25."
+msgstr "Keep-Alive消息的时间间隔，默认为0（禁用），单位：秒。如果此设备位于NAT之后，建议使用的值为25（即25s）。"
+
+msgid "Optional. Description of peer."
+msgstr "对端的描述说明，可选。"
+
+msgid "Optional. Maximum Transmission Unit of tunnel interface."
+msgstr "隧道接口的最大传输单元"
+
+msgid "Optional. 32-bit mark for outgoing encrypted packets. Enter value in hex, starting with <code>0x</code>."
+msgstr "发出的加密报文为32位标记。输入十六进制的值，从<code>0x</code>开始。"
+
+msgid "WireGuard is a open source VPN, fast, minimal key management work needed and with minimal config."
+msgstr "WireGuard是一个易于配置、快速且安全的开源 VPN，它利用了最新的加密技术."

@@ -1,0 +1,646 @@
+#!/bin/sh
+#  Copyright 2021-2025 Aspire Technologies (Shenzhen) Limited. all rights reserved
+#	Author: Michael Liu
+#   Date: 2022.12.03
+
+
+#将模块链到一起
+
+DECLARE $WIREGUARD entry_execute_method_vpn_wireguard
+
+WG_FIELD_IDX_MAX=1
+WG_NAME_IDX=$WG_FIELD_IDX_MAX;          WG_NAME=$WIREGUARD.$WG_NAME_IDX;            let WG_FIELD_IDX_MAX++
+WG_ENABLED_IDX=$WG_FIELD_IDX_MAX;       WG_ENABLED=$WIREGUARD.$WG_ENABLED_IDX;      let WG_FIELD_IDX_MAX++
+WG_STATUS_IDX=$WG_FIELD_IDX_MAX;        WG_STATUS=$WIREGUARD.$WG_STATUS_IDX;        let WG_FIELD_IDX_MAX++
+WG_CLIENTPRIVATEKEY_IDX=$WG_FIELD_IDX_MAX; WG_CLIENTPRIVATEKEY=$WIREGUARD.$WG_CLIENTPRIVATEKEY_IDX;      let WG_FIELD_IDX_MAX++
+WG_CLIENTADDRESSES_IDX=$WG_FIELD_IDX_MAX;  WG_CLIENTADDRESSES=$WIREGUARD.$WG_CLIENTADDRESSES_IDX;      let WG_FIELD_IDX_MAX++
+WG_MTU_IDX=$WG_FIELD_IDX_MAX;           WG_MTU=$WIREGUARD.$WG_MTU_IDX;      let WG_FIELD_IDX_MAX++
+WG_SERVERPUBLICKEY_IDX=$WG_FIELD_IDX_MAX;  WG_SERVERPUBLICKEY=$WIREGUARD.$WG_SERVERPUBLICKEY_IDX;      let WG_FIELD_IDX_MAX++
+WG_SERVERPRESHAREDKEY_IDX=$WG_FIELD_IDX_MAX; WG_SERVERPRESHAREDKEY=$WIREGUARD.$WG_SERVERPRESHAREDKEY_IDX; let WG_FIELD_IDX_MAX++
+WG_SERVERENDPOINTHOST_IDX=$WG_FIELD_IDX_MAX; WG_SERVERENDPOINTHOST=$WIREGUARD.$WG_SERVERENDPOINTHOST_IDX; let WG_FIELD_IDX_MAX++
+WG_SERVERENDPOINTPORT_IDX=$WG_FIELD_IDX_MAX; WG_SERVERENDPOINTPORT=$WIREGUARD.$WG_SERVERENDPOINTPORT_IDX; let WG_FIELD_IDX_MAX++
+WG_SERVERROUTEALLOWEDIPS_IDX=$WG_FIELD_IDX_MAX; WG_SERVERROUTEALLOWEDIPS=$WIREGUARD.$WG_SERVERROUTEALLOWEDIPS_IDX; let WG_FIELD_IDX_MAX++
+WG_SERVERPERSISTENTKEEPALIVE_IDX=$WG_FIELD_IDX_MAX; WG_SERVERPERSISTENTKEEPALIVE=$WIREGUARD.$WG_SERVERPERSISTENTKEEPALIVE_IDX; let WG_FIELD_IDX_MAX++
+WG_ALLOWEDIPS_IDX=$WG_FIELD_IDX_MAX; WG_ALLOWEDIPS=$WIREGUARD.$WG_ALLOWEDIPS_IDX;                          let WG_FIELD_IDX_MAX++
+WG_RESTART_IDX=$WG_FIELD_IDX_MAX;    WG_RESTART=$WIREGUARD.$WG_RESTART_IDX;        #let WG_FIELD_IDX_MAX++
+
+WG_TRAFFIC_IDX=$((WG_RESTART_IDX+1));    WG_TRAFFIC=$WIREGUARD.$WG_TRAFFIC_IDX
+
+WG_TRAFFIC_FIELD_IDX_MAX=1
+WG_TRAFFIC_OUTGOING_SIZE_IDX=$WG_TRAFFIC_FIELD_IDX_MAX; WG_TRAFFIC_OUTGOING_SIZE=$WIREGUARD.$WG_TRAFFIC.$WG_TRAFFIC_OUTGOING_SIZE_IDX;
+let WG_TRAFFIC_FIELD_IDX_MAX++
+WG_TRAFFIC_INCOMING_SIZE_IDX=$WG_TRAFFIC_FIELD_IDX_MAX; WG_TRAFFIC_INCOMING_SIZE=$WIREGUARD.$WG_TRAFFIC.$WG_TRAFFIC_INCOMING_SIZE_IDX;
+let WG_TRAFFIC_FIELD_IDX_MAX++
+
+WG_TRAFFIC_OUTGOING_PACKET_IDX=$WG_TRAFFIC_FIELD_IDX_MAX; WG_TRAFFIC_OUTGOING_PACKET=$WIREGUARD.$WG_TRAFFIC.$WG_TRAFFIC_OUTGOING_PACKET_IDX;
+let WG_TRAFFIC_FIELD_IDX_MAX++
+WG_TRAFFIC_INCOMING_PACKET_IDX=$WG_TRAFFIC_FIELD_IDX_MAX; WG_TRAFFIC_INCOMING_PACKET=$WIREGUARD.$WG_TRAFFIC.$WG_TRAFFIC_INCOMING_PACKET_IDX;
+let WG_TRAFFIC_FIELD_IDX_MAX++
+
+WG_TRAFFIC_OUTGOING_ERRORS_IDX=$WG_TRAFFIC_FIELD_IDX_MAX; WG_TRAFFIC_OUTGOING_ERRORS=$WIREGUARD.$WG_TRAFFIC.$WG_TRAFFIC_OUTGOING_ERRORS_IDX;
+let WG_TRAFFIC_FIELD_IDX_MAX++
+WG_TRAFFIC_INCOMING_ERRORS_IDX=$WG_TRAFFIC_FIELD_IDX_MAX; WG_TRAFFIC_INCOMING_ERRORS=$WIREGUARD.$WG_TRAFFIC.$WG_TRAFFIC_INCOMING_ERRORS_IDX;
+let WG_TRAFFIC_FIELD_IDX_MAX++
+
+WG_TRAFFIC_OUTGOING_OVERS_IDX=$WG_TRAFFIC_FIELD_IDX_MAX; WG_TRAFFIC_OUTGOING_OVERS=$WIREGUARD.$WG_TRAFFIC.$WG_TRAFFIC_OUTGOING_OVERS_IDX;
+let WG_TRAFFIC_FIELD_IDX_MAX++
+WG_TRAFFIC_INCOMING_OVERS_IDX=$WG_TRAFFIC_FIELD_IDX_MAX; WG_TRAFFIC_INCOMING_OVERS=$WIREGUARD.$WG_TRAFFIC.$WG_TRAFFIC_INCOMING_OVERS_IDX;
+let WG_TRAFFIC_FIELD_IDX_MAX++
+
+WG_TRAFFIC_OUTGOING_DROPS_IDX=$WG_TRAFFIC_FIELD_IDX_MAX; WG_TRAFFIC_OUTGOING_DROPS=$WIREGUARD.$WG_TRAFFIC.$WG_TRAFFIC_OUTGOING_DROPS_IDX;
+let WG_TRAFFIC_FIELD_IDX_MAX++
+WG_TRAFFIC_INCOMING_DROPS_IDX=$WG_TRAFFIC_FIELD_IDX_MAX; WG_TRAFFIC_INCOMING_DROPS=$WIREGUARD.$WG_TRAFFIC.$WG_TRAFFIC_INCOMING_DROPS_IDX;
+#let WG_TRAFFIC_FIELD_IDX_MAX++
+
+DECLARE_FUNC_MAP WG_FUNC_MAP $WG_NAME_IDX "vpn_wireguard_get_current_wireguard" "" "string"
+DECLARE_FUNC_MAP WG_FUNC_MAP $WG_ENABLED_IDX "vpn_wireguard_get_enabled" "vpn_wireguard_set_enabled" "integer"
+DECLARE_FUNC_MAP WG_FUNC_MAP $WG_STATUS_IDX "vpn_wireguard_get_status" "" "string"
+DECLARE_FUNC_MAP WG_FUNC_MAP $WG_CLIENTPRIVATEKEY_IDX "vpn_wireguard_get_privatekey" "vpn_wireguard_set_privatekey" "string"
+DECLARE_FUNC_MAP WG_FUNC_MAP $WG_CLIENTADDRESSES_IDX "vpn_wireguard_get_addresses" "vpn_wireguard_set_addresses" "string"
+DECLARE_FUNC_MAP WG_FUNC_MAP $WG_MTU_IDX "vpn_wireguard_get_mtu" "vpn_wireguard_set_mtu" "integer"
+DECLARE_FUNC_MAP WG_FUNC_MAP $WG_SERVERPUBLICKEY_IDX "vpn_wireguard_get_publickey" "vpn_wireguard_set_publickey" "string"
+DECLARE_FUNC_MAP WG_FUNC_MAP $WG_SERVERPRESHAREDKEY_IDX "vpn_wireguard_get_presharedkey" "vpn_wireguard_get_presharedkey" "string"
+DECLARE_FUNC_MAP WG_FUNC_MAP $WG_SERVERENDPOINTHOST_IDX "vpn_wireguard_get_endpointhost" "vpn_wireguard_set_endpointhost" "string"
+DECLARE_FUNC_MAP WG_FUNC_MAP $WG_SERVERENDPOINTPORT_IDX "vpn_wireguard_get_endpointport" "vpn_wireguard_set_endpointport" "integer"
+DECLARE_FUNC_MAP WG_FUNC_MAP $WG_SERVERROUTEALLOWEDIPS_IDX "vpn_wireguard_get_route_allowed_ips" "vpn_wireguard_set_route_allowed_ips" "integer"
+DECLARE_FUNC_MAP WG_FUNC_MAP $WG_SERVERPERSISTENTKEEPALIVE_IDX "vpn_wireguard_get_persistent_keepalive" "vpn_wireguard_set_persistent_keepalive" "integer"
+DECLARE_FUNC_MAP WG_FUNC_MAP $WG_ALLOWEDIPS_IDX "vpn_wireguard_get_allowed_ips" "vpn_wireguard_set_allowed_ips" "string"
+DECLARE_FUNC_MAP WG_FUNC_MAP $WG_RESTART_IDX "echo 0" "vpn_wireguard_restart" "integer"
+
+DECLARE_FUNC_MAP WG_TRAFFIC_FUNC_MAP $WG_TRAFFIC_OUTGOING_SIZE_IDX "vpn_wireguard_device_get_txsize" "" "integer"
+DECLARE_FUNC_MAP WG_TRAFFIC_FUNC_MAP $WG_TRAFFIC_INCOMING_SIZE_IDX "vpn_wireguard_device_get_rxsize" "" "integer"
+DECLARE_FUNC_MAP WG_TRAFFIC_FUNC_MAP $WG_TRAFFIC_OUTGOING_PACKET_IDX "vpn_wireguard_device_get_txpacket" "" "integer"
+DECLARE_FUNC_MAP WG_TRAFFIC_FUNC_MAP $WG_TRAFFIC_INCOMING_PACKET_IDX "vpn_wireguard_device_get_rxpacket" "" "integer"
+DECLARE_FUNC_MAP WG_TRAFFIC_FUNC_MAP $WG_TRAFFIC_OUTGOING_ERRORS_IDX "vpn_wireguard_device_get_txerrors" "" "integer"
+DECLARE_FUNC_MAP WG_TRAFFIC_FUNC_MAP $WG_TRAFFIC_INCOMING_ERRORS_IDX "vpn_wireguard_device_get_rxerrors" "" "integer"
+DECLARE_FUNC_MAP WG_TRAFFIC_FUNC_MAP $WG_TRAFFIC_OUTGOING_OVERS_IDX "vpn_wireguard_device_get_txovers" "" "integer"
+DECLARE_FUNC_MAP WG_TRAFFIC_FUNC_MAP $WG_TRAFFIC_INCOMING_OVERS_IDX "vpn_wireguard_device_get_rxovers" "" "integer"
+DECLARE_FUNC_MAP WG_TRAFFIC_FUNC_MAP $WG_TRAFFIC_OUTGOING_DROPS_IDX "vpn_wireguard_device_get_txdrops" "" "integer"
+DECLARE_FUNC_MAP WG_TRAFFIC_FUNC_MAP $WG_TRAFFIC_INCOMING_DROPS_IDX "vpn_wireguard_device_get_rxdrops" "" "integer"
+
+function entry_execute_method_vpn_wireguard(){
+    case "$1" in
+		$WIREGUARD|		\
+		$WIREGUARD.*)	
+			#调用格式：<模块OID> <读OID值函数> <读下一个OID值函数> <写OID值函数>
+			#<写OID值函数>：当缺省时表示该模块只读
+			prepare_execute_method $WIREGUARD vpn_wg_get_oid vpn_wg_getnext_oid vpn_wg_set_oid
+		return 0
+		;;
+	esac
+	return 1
+}
+
+function vpn_wg_get_oid(){
+    local oid="$1"
+    case $1 in
+        $WIREGUARD.*)
+            vpn_wireguard_get_oid $*
+            if [ $? = 0 ]; then
+                return 0
+            fi
+        ;;
+    esac
+
+    write_response "$oid" "$oid"    #echo "$oid"
+	write_response "$oid" "string" #echo "integer"
+	write_response "$oid" "$oid"  #echo "$value"
+    [ "$PERSIST" == "1" ] && {
+		echo "NONE"
+		return 0
+	}
+    return 1
+}
+
+function vpn_wg_getnext_oid(){
+	local nextoid
+    case $1 in
+        $VPN)
+            nextoid=$WIREGUARD.1.0
+        ;;
+        $WIREGUARD|$WIREGUARD.*)
+            nextoid=$(vpn_wireguard_getnext_oid $*)
+        ;;
+    esac
+    echo "$nextoid"
+    [ -z "$nextoid" ] && return 1
+    return 0
+}
+
+function vpn_wg_set_oid(){
+    local oid="$1"
+    case $1 in
+        $WIREGUARD.*)
+            vpn_wireguard_set_oid $*
+            if [ $? = 0 ]; then
+                return 0
+            fi
+        ;;
+    esac
+    echo "not-writable"
+    return 0
+}
+
+function vpn_wireguard_get_oid(){
+    local oid="$1"
+    local suffix=${1#$WIREGUARD}
+    local n1 n2 n3
+    local handler type
+    suffix=${suffix#.}   #去掉第一个.
+    nf=$(echo "$suffix" | awk -F '.' '{print NF}')   #取suffix的以.分割后的节点数，如1.2，nf=2
+    n1=${suffix%%.*}
+    if [ $nf -gt 1 ]; then
+		suffix=${suffix#*.}	
+        n2=${suffix%%.*} 
+    fi
+    if [ $nf -gt 2 ]; then
+		suffix=${suffix#*.}	
+        n3=${suffix%%.*} 
+    fi
+    if [ $nf = 2 ] && [ $n2 = 0 ]; then
+        FIND_READ_FUNC $n1 handler type "$WG_FUNC_MAP"
+        if [ -n "$handler" ]; then
+            write_response "$oid" $oid
+            write_response "$oid" "$type"
+            local value=`$handler "$type"`
+            write_response "$oid" "$value"
+            return 0
+        fi
+    elif [ $nf = 3 ] && [ $n3 = 0 ]; then
+        FIND_READ_FUNC $n2 handler type "$WG_TRAFFIC_FUNC_MAP"
+        if [ -n "$handler" ]; then
+            write_response "$oid" $oid
+            write_response "$oid" "$type"
+            local value=`$handler "$type"`
+            write_response "$oid" "$value"
+            return 0
+        fi
+    fi
+    return 1
+}
+
+function vpn_wireguard_getnext_oid(){
+    local nextoid
+    if [ $1 = $WIREGUARD ]; then
+        nextoid=$WIREGUARD.1.0
+    else
+        local oid="$1"
+        local suffix=${1#$WIREGUARD}
+        local n1 n2 n3
+        suffix=${suffix#.}   #去掉第一个.
+        nf=$(echo "$suffix" | awk -F '.' '{print NF}')   #取suffix的以.分割后的节点数，如1.2，nf=2
+        n1=${suffix%%.*}
+        if [ $nf -gt 1 ]; then
+		    suffix=${suffix#*.}	
+            n2=${suffix%%.*} 
+        fi
+        if [ $nf -gt 2 ]; then
+		    suffix=${suffix#*.}	
+            n3=${suffix%%.*} 
+        fi
+        if [ $nf = 1 ]; then
+            if [ $n1 -le $WG_FIELD_IDX_MAX ]; then
+                nextoid=${oid}.0
+            elif [ $n1 -eq $WG_TRAFFIC_IDX ]; then
+                nextoid=${oid}.1.0
+            fi
+        elif [ $nf = 2 ] ; then
+            if [ $n2 = 0 ]; then
+                if [ $n1 -lt $WG_FIELD_IDX_MAX ]; then
+                    nextoid=${oid%.*}
+                    nextoid=${nextoid%.*}
+                    nextoid=${nextoid}.$((n1+1)).0
+                elif [ $n1 -eq $WG_FIELD_IDX_MAX ]; then
+                    nextoid=${oid%.*}
+                    nextoid=${nextoid%.*}
+                    nextoid=${nextoid}.$((n1+1)).1.0  
+                #指向:$WIGUARD.$TRAFFIC.$OUTGOINGSIZE.0
+                fi
+            elif [ $n2 -le $WG_TRAFFIC_FIELD_IDX_MAX ]; then
+                nextoid=${oid}.0
+            fi
+        elif [ $nf = 3 ] && [ $n1 = $WG_TRAFFIC_IDX ] && [ $n3 = 0 ]; then
+            if [ $n2 -lt $WG_TRAFFIC_FIELD_IDX_MAX ]; then
+                    nextoid=${oid%.*}
+                    nextoid=${nextoid%.*}
+                    nextoid=${nextoid}.$((n2+1)).0
+            elif [ $n2 -eq $WG_TRAFFIC_FIELD_IDX_MAX ]; then
+                nextoid=$(vpn_nextoid_after_wg $oid)
+            fi
+        fi
+    fi
+    echo ${nextoid:-""}
+}
+
+function vpn_nextoid_after_wg(){
+    echo ""
+}
+
+function vpn_wireguard_set_oid(){
+    #输入参数:
+    #$1:oid
+    #$2:数据类型
+    #$3:数据值
+    local oid="$1"
+    local suffix=${1#$WIREGUARD}
+    local n1 n2 n3
+    local handler type
+    suffix=${suffix#.}   #去掉第一个.
+    nf=$(echo "$suffix" | awk -F '.' '{print NF}')   #取suffix的以.分割后的节点数，如1.2，nf=2
+    n1=${suffix%%.*}
+    if [ $nf -gt 1 ]; then
+		suffix=${suffix#*.}	
+        n2=${suffix%%.*} 
+    fi
+    if [ $nf -gt 2 ]; then
+		suffix=${suffix#*.}	
+        n3=${suffix%%.*} 
+    fi
+    if [ $nf = 2 ] && [ $n2 = 0 ]; then
+        FIND_WRITE_FUNC $n1 handler type "$WG_FUNC_MAP"
+        if [ -n "$handler" ]; then
+            $handler "$3" "$2" "$type"
+            return $?
+        fi
+    fi
+    return 1
+}
+
+function vpn_wireguard_get_current_wireguard(){
+    local wg_if=`$UCI_SHOW network | grep proto=\'wireguard\' | awk -F '.' '{print$2}'`
+    for n in $wg_if; do
+        echo $n
+        return 0
+    done
+    echo ""
+    return 0
+}
+
+function vpn_wireguard_create_wgobj(){
+    local wg_if
+    wg_if="wg"
+    $UCI_SET network.${wg_if}="interface"
+    $UCI_SET network.${wg_if}.proto="wireguard"
+
+    $UCI_DELETE network.wgserver${wg_if:+_$wg_if}
+    section=`$UCI_ADD network wireguard_${wg_if}`
+    $UCI_SET network.$section.name="wgserver${wg_if:+_$wg_if}"
+
+    $UCI_DEL_LIST firewall.wan.network="${wg_if}"
+    $UCI_ADD_LIST firewall.wan.network="${wg_if}"
+    echo ${wg_if}
+}
+
+
+function vpn_wireguard_get_enabled(){
+    local wg_if=$(vpn_wireguard_get_current_wireguard)
+    local disabled=1
+    [ -n "$wg_if" ] &&{
+        disabled=`$UCI_GET network.${wg_if}.disabled`
+    }
+    if [ "$disabled" = 1 ] || "$disabled" = 'true' ]; then
+        echo "0"
+    else
+        echo 1
+    fi
+}
+
+function vpn_wireguard_set_enabled(){
+    #输入参数:
+    #$1:数值
+    #$2:数值类型
+    #$3:要求的类型
+    local wg_if=$(vpn_wireguard_get_current_wireguard)
+    local enable="$1"
+    [ -z "$wg_if" ] &&{
+        wg_if=$(vpn_wireguard_create_wgobj)
+    }
+    common_set_bool "network.${wg_if}.disabled" "$enable" "" "1"
+}
+
+function vpn_wireguard_get_status(){
+    local wg_if=$(vpn_wireguard_get_current_wireguard)
+    local devstatus=`ubus call network.device status | tr "." "_"`
+    local up=`jsonfilter -s "${devstatus:-{}}" -e "@.$wg_if.up"` 
+    local addr=`ifconfig $wg_if | grep "inet addr:" | awk -F " " '{print $2}'| awk -F ':' '{print $2}'`
+	if [ -n "$addr" ] && [ "$up" == "true" ] ; then
+		echo "Connected"
+	else
+		echo "Disconnected"
+	fi
+}
+
+function vpn_wireguard_get_privatekey(){
+    local wg_if=$(vpn_wireguard_get_current_wireguard)
+    local privatekey
+    [ -n "$wg_if" ] &&{
+        privatekey=`$UCI_GET network.${wg_if}.private_key`
+    }
+    #TODO:不回显私钥?
+    echo ${privatekey:+"*******"}
+    return 0
+}
+
+function vpn_wireguard_set_privatekey(){
+    local wg_if=$(vpn_wireguard_get_current_wireguard)
+    local privatekey="$1"
+    [ -z "$wg_if" ] &&{
+        wg_if=$(vpn_wireguard_create_wgobj)
+    }
+    $UCI_SET network.${wg_if}.private_key="$privatekey"
+    return 0
+}
+
+function vpn_wireguard_get_addresses(){
+    local wg_if=$(vpn_wireguard_get_current_wireguard)
+    local addresses
+    [ -n "$wg_if" ] &&{
+        addresses=`$UCI_GET network.${wg_if}.addresses`
+    }
+    echo ${addresses:-""}
+    return 0
+}
+
+function vpn_wireguard_set_addresses(){
+    local wg_if=$(vpn_wireguard_get_current_wireguard)
+    [ -z "$wg_if" ] &&{
+        wg_if=$(vpn_wireguard_create_wgobj)
+    }
+    local addresses=$1
+    $UCI_DELETE network.${wg_if}.addresses
+    for addr in $addresses; do
+        $UCI_ADD_LIST  network.${wg_if}.addresses="$addr"
+    done
+    return 0
+}
+
+function vpn_wireguard_get_mtu(){
+    local wg_if=$(vpn_wireguard_get_current_wireguard)
+    local mtu=`$UCI_GET network.${wg_if}.mtu`
+    [ -z "$mtu" ] && [ -n "$wg_if" ] && {
+        mtu=`ifconfig $wg_if 2>/dev/null | grep -F 'MTU:' | awk -F ':' '{print$2}' | sed 's/[^0-9]*//g'`
+    }
+    echo ${mtu:-0}
+}
+
+function vpn_wireguard_set_mtu(){
+    local wg_if=$(vpn_wireguard_get_current_wireguard)
+    [ -z "$wg_if" ] &&{
+        wg_if=$(vpn_wireguard_create_wgobj)
+    }
+    $UCI_SET network.${wg_if}.mtu=$1
+    return 0
+}
+
+function vpn_wireguard_get_publickey(){
+    local wg_if=$(vpn_wireguard_get_current_wireguard)
+    local pubkey=`$UCI_GET network.wgserver${wg_if:+_$wg_if}.public_key`
+    echo ${pubkey:+"*******"}
+    return 0
+}
+
+function vpn_wireguard_set_publickey(){
+    local wg_if=$(vpn_wireguard_get_current_wireguard)
+    if [ -z "$wg_if" ]; then
+        wg_if=$(vpn_wireguard_create_wgobj)
+    else
+        local suffix=`$UCI_GET network.wgserver${wg_if:+_$wg_if} | cut -d '_' -f 2`
+        [ "$suffix" != $wg_if ] &&{
+            $UCI_SET network.wgserver${wg_if:+_$wg_if}=$wg_if
+        }
+    fi
+    $UCI_SET network.wgserver${wg_if:+_$wg_if}.public_key="$1"
+    return 0
+}
+
+function vpn_wireguard_get_presharedkey(){
+    local wg_if=$(vpn_wireguard_get_current_wireguard)
+    local preshared_key=`$UCI_GET network.wgserver${wg_if:+_$wg_if}.preshared_key`
+    echo ${preshared_key:+"*******"}
+    return 0
+}
+
+function vpn_wireguard_set_presharedkey(){
+    local wg_if=$(vpn_wireguard_get_current_wireguard)
+    if [ -z "$wg_if" ]; then
+        wg_if=$(vpn_wireguard_create_wgobj)
+    else
+        local suffix=`$UCI_GET network.wgserver${wg_if:+_$wg_if} | cut -d '_' -f 2`
+        [ "$suffix" != $wg_if ] &&{
+            $UCI_SET network.wgserver${wg_if:+_$wg_if}=$wg_if
+        }
+    fi
+    $UCI_SET network.wgserver${wg_if:+_$wg_if}.preshared_key="$1"
+    return 0
+}
+
+function vpn_wireguard_get_endpointhost(){
+    local wg_if=$(vpn_wireguard_get_current_wireguard)
+    local endpoint_host=`$UCI_GET network.wgserver${wg_if:+_$wg_if}.endpoint_host`
+    echo ${endpoint_host:-""}
+    return 0
+}
+
+function vpn_wireguard_set_endpointhost(){
+    local wg_if=$(vpn_wireguard_get_current_wireguard)
+    if [ -z "$wg_if" ]; then
+        wg_if=$(vpn_wireguard_create_wgobj)
+    else
+        local suffix=`$UCI_GET network.wgserver${wg_if:+_$wg_if} | cut -d '_' -f 2`
+        [ "$suffix" != $wg_if ] &&{
+            $UCI_SET network.wgserver${wg_if:+_$wg_if}=$wg_if
+        }
+    fi
+    $UCI_SET network.wgserver${wg_if:+_$wg_if}.endpoint_host="$1"
+    return 0
+}
+
+function vpn_wireguard_get_endpointport(){
+    local wg_if=$(vpn_wireguard_get_current_wireguard)
+    local endpoint_port=`$UCI_GET network.wgserver${wg_if:+_$wg_if}.endpoint_port`
+    echo ${endpoint_port:-0}
+    return 0
+}
+
+function vpn_wireguard_set_endpointport(){
+    local wg_if=$(vpn_wireguard_get_current_wireguard)
+    if [ -z "$wg_if" ]; then
+        wg_if=$(vpn_wireguard_create_wgobj)
+    else
+        local suffix=`$UCI_GET network.wgserver${wg_if:+_$wg_if} | cut -d '_' -f 2`
+        [ "$suffix" != $wg_if ] &&{
+            $UCI_SET network.wgserver${wg_if:+_$wg_if}=$wg_if
+        }
+    fi
+    $UCI_SET network.wgserver${wg_if:+_$wg_if}.endpoint_port="$1"
+    return 0
+}
+
+function vpn_wireguard_get_route_allowed_ips(){
+    local wg_if=$(vpn_wireguard_get_current_wireguard)
+    local route_allowed_ips=`$UCI_GET network.wgserver${wg_if:+_$wg_if}.route_allowed_ips`
+    echo ${route_allowed_ips:-"0"}
+    return 0
+}
+
+function vpn_wireguard_set_route_allowed_ips(){
+    local wg_if=$(vpn_wireguard_get_current_wireguard)
+    if [ -z "$wg_if" ]; then
+        wg_if=$(vpn_wireguard_create_wgobj)
+    else
+        local suffix=`$UCI_GET network.wgserver${wg_if:+_$wg_if} | cut -d '_' -f 2`
+        [ "$suffix" != $wg_if ] &&{
+            $UCI_SET network.wgserver${wg_if:+_$wg_if}=$wg_if
+        }
+    fi
+    common_set_bool "network.wgserver${wg_if:+_$wg_if}.route_allowed_ips" "$1" "1" "0"
+    return 0
+}
+
+function vpn_wireguard_get_persistent_keepalive(){
+    local wg_if=$(vpn_wireguard_get_current_wireguard)
+    local persistent_keepalive=`$UCI_GET network.wgserver${wg_if:+_$wg_if}.persistent_keepalive`
+    echo ${persistent_keepalive:-25}
+    return 0
+}
+
+function vpn_wireguard_set_persistent_keepalive(){
+    local wg_if=$(vpn_wireguard_get_current_wireguard)
+    if [ -z "$wg_if" ]; then
+        wg_if=$(vpn_wireguard_create_wgobj)
+    else
+        local suffix=`$UCI_GET network.wgserver${wg_if:+_$wg_if} | cut -d '_' -f 2`
+        [ "$suffix" != $wg_if ] &&{
+            $UCI_SET network.wgserver${wg_if:+_$wg_if}=$wg_if
+        }
+    fi
+    $UCI_SET network.wgserver${wg_if:+_$wg_if}.persistent_keepalive=$1
+    return 0
+}
+
+function vpn_wireguard_get_allowed_ips(){
+    local wg_if=$(vpn_wireguard_get_current_wireguard)
+    local allowed_ips=`$UCI_GET network.wgserver${wg_if:+_$wg_if}.allowed_ips`
+    echo ${allowed_ips:-""}
+    return 0
+}
+
+function vpn_wireguard_set_allowed_ips(){
+    local wg_if=$(vpn_wireguard_get_current_wireguard)
+    if [ -z "$wg_if" ]; then
+        wg_if=$(vpn_wireguard_create_wgobj)
+    else
+        local suffix=`$UCI_GET network.wgserver${wg_if:+_$wg_if} | cut -d '_' -f 2`
+        [ "$suffix" != $wg_if ] &&{
+            $UCI_SET network.wgserver${wg_if:+_$wg_if}=$wg_if
+        }
+    fi
+
+    local ips=$1
+    $UCI_DELETE network.wgserver${wg_if:+_$wg_if}.allowed_ips
+    for addr in $addresses; do
+        $UCI_ADD_LIST  network.wgserver${wg_if:+_$wg_if}.allowed_ips="$addr"
+    done
+    return 0
+}
+
+function vpn_wireguard_restart(){
+    if [ $1 = 'true' ] || [ $1 = 1 ]; then
+        $UCI_COMMIT network
+
+        /etc/init.d/network restart &
+    else
+        $UCI_REVERT network
+    fi
+    return 0
+}
+
+vpn_wireguard_device_get_txsize(){
+	local iface=$(vpn_wireguard_get_current_wireguard)
+	local tx=`ifconfig $iface | grep "TX bytes:" | awk -F "TX bytes:" '{print $2}'|awk -F ' ' '{print $1} '` 
+	if [ -z "$tx" ]; then
+		tx="0"
+	fi
+	echo "$tx" 
+}
+
+vpn_wireguard_device_get_rxsize(){
+	local iface=$(vpn_wireguard_get_current_wireguard)
+	local rx=`ifconfig $iface | grep "RX bytes:" | awk -F "RX bytes:" '{print $2}'|awk -F ' ' '{print $1} '` 
+	if [ -z "$rx" ]; then
+		rx="0"
+	fi
+	echo "$rx" 
+} 
+
+vpn_wireguard_device_get_txpacket(){
+	local iface=$(vpn_wireguard_get_current_wireguard)
+	local x=`ifconfig $iface | grep "TX packets:" | awk -F "TX packets:" '{print $2}'|awk -F ' ' '{print $1} '` 
+	if [ -z "$x" ]; then
+		x="0"
+	fi
+	echo "$x" 
+} 
+
+vpn_wireguard_device_get_rxpacket(){
+	local iface=$(vpn_wireguard_get_current_wireguard)
+	local x=`ifconfig $iface | grep "RX packets:" | awk -F "RX packets:" '{print $2}'|awk -F ' ' '{print $1} '` 
+	if [ -z "$x" ]; then
+		x="0"
+	fi
+	echo "$x" 
+}
+
+vpn_wireguard_device_get_txerrors(){
+	local iface=$(vpn_wireguard_get_current_wireguard)
+	local x=`ifconfig $iface | grep "TX packets:" | awk -F "errors:" '{print $2}'|awk -F ' ' '{print $1} '` 
+	if [ -z "$x" ]; then
+		x="0"
+	fi
+	echo "$x" 
+}
+
+vpn_wireguard_device_get_rxerrors(){
+	local iface=$(vpn_wireguard_get_current_wireguard)
+	local x=`ifconfig $iface | grep "RX packets:" | awk -F "errors:" '{print $2}'|awk -F ' ' '{print $1} '` 
+	if [ -z "$x" ]; then
+		x="0"
+	fi
+	echo "$x" 
+}
+
+vpn_wireguard_device_get_txovers(){
+	local iface=$(vpn_wireguard_get_current_wireguard)
+	local x=`ifconfig $iface | grep "TX packets:" | awk -F "overruns:" '{print $2}'|awk -F ' ' '{print $1} '` 
+	if [ -z "$x" ]; then
+		x="0"
+	fi
+	echo "$x" 
+} 
+
+vpn_wireguard_device_get_rxovers(){
+	local iface=$(vpn_wireguard_get_current_wireguard)
+	local x=`ifconfig $iface | grep "RX packets:" | awk -F "overruns:" '{print $2}'|awk -F ' ' '{print $1} '` 
+	if [ -z "$x" ]; then
+		x="0"
+	fi
+	echo "$x" 
+}
+
+vpn_wireguard_device_get_txdrops(){
+	local iface=$(vpn_wireguard_get_current_wireguard)
+	local x=`ifconfig $iface | grep "TX packets:" | awk -F "dropped:" '{print $2}'|awk -F ' ' '{print $1} '` 
+	if [ -z "$x" ]; then
+		x="0"
+	fi
+	echo "$x" 
+} 
+
+vpn_wireguard_device_get_rxdrops(){
+	local iface=$(vpn_wireguard_get_current_wireguard)
+	local x=`ifconfig $iface | grep "RX packets:" | awk -F "dropped:" '{print $2}'|awk -F ' ' '{print $1} '` 
+	if [ -z "$x" ]; then
+		x="0"
+	fi
+	echo "$x" 
+} 

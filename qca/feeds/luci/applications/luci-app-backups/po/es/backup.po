@@ -1,0 +1,57 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"PO-Revision-Date: 2012-09-24 18:18+0200\n"
+"Last-Translator: shanliren <shanliren.net@gmail.com>\n"
+"Language-Team: none\n"
+"Language: zh_CN\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+"X-Generator: Pootle 2.0.6\n"
+
+msgid "Main Link"
+msgstr "Línea principal"
+
+msgid "Backup Link"
+msgstr "Línea de reserva"
+
+msgid "Link Switching Mode"
+msgstr "Modo de cambio de línea"
+
+msgid "Recovery Interval"
+msgstr "Intervalo de recuperación"
+
+msgid "Main Link is preferred"
+msgstr "Prioridad en línea principal"
+
+msgid "Switch only when current Link is abnormal"
+msgstr "Cambiar de línea cuando la línea actual es inaccesible"
+
+msgid "Load Balance"
+msgstr "Balanceo de carga"
+
+msgid "Specify a network interface as Main Link."
+msgstr "Seleccione la interfaz de red como línea principal."
+
+msgid "Specify another network interface as Backup Link. Network Bakcup will not work if None is selected as Backup Link."
+msgstr "Seleccione otra interfaz de red como línea de reserva. En el caso de que se seleccione [ninguno], la copia de seguridad de red no funcionará."
+
+msgid "In 'Main Link is preferred' mode, Main Link will be selected automatically when Main link is back to normal."
+msgstr "En el modo 'Prioridad en línea principal', la red cambia activamente a la línea principal (cuando la línea principal vuelve a la normalidad)."
+
+msgid "Specify the time to switch back to Main Link to check whether Main Link is back to normal. you can use the suffix 's' for seconds, 'm' for minutes and 'h' for hours. Note: this function is only available in 'Main Link is preferred' mode."
+msgstr "Especifica el tiempo de espera para el corte activo de vuelta a la línea principal. La unidad predeterminada es segundos. Puede usar 'm' como sufijo para minutos y 'h' para horas. Nota: esta función sólo funciona si el modo 'línea principal primero'."
+
+msgid "Network Backup can automatically switch network links by detecting whether the Ping Host is reachable."
+msgstr "Al detectar si el host objetivo es accesible, la copia de seguridad de red realiza la conmutación autónoma de la línea de red."
+
+msgid "Specify a ping host to check whether the network is reachable. If ping host is unreachable, switch the network link."
+msgstr "Especifica un host de PING de destino. Cuando el host PING de línea actual falla, cambie la red a una línea disponible."
+
+msgid "Network Backup Log"
+msgstr "Registro de respaldo de red"
+
+msgid "Ping Host"
+msgstr "PING el anfitrión"

@@ -1,0 +1,141 @@
+#!/bin/sh
+#  Author: Mic
+
+
+#############################
+#   Entry point functuons   #
+#############################
+
+
+DECLARE $DMROOT entry_execute_method_root
+ROOT_TASK=0
+
+function mark_root_task(){
+	touch "$PERSIST_FILE"
+}
+
+function unmark_root_task(){
+	rm -f "$PERSIST_FILE"
+}
+
+function entry_execute_method_root(){
+	case "$1" in
+		$UCDROUTER|	\
+		$DMROOT )	
+			mark_root_task
+			prepare_execute_method "$DMROOT" root_get_oid root_getnext_oid
+			return 0
+		;;	
+	esac
+	ROOT_TASK=$PERSIST
+	[ -f "$PERSIST_FILE" ] && {
+		local now=$(date +%s)
+		local ftm=$(date -r "$PERSIST_FILE" +%s)
+		local dtm=$(echo "$now-$ftm" | bc)
+		[ -z "$dtm" ] && dtm=0
+		[ "$dtm" -lt 3 ] && {
+			unmark_root_task
+			mark_root_task
+			ROOT_TASK=1
+		} || {
+			syslogger "## entry_execute_method_root unmark_root_task"
+			ROOT_TASK=0
+			unmark_root_task
+		}
+	}
+	if [ "$ROOT_TASK" == "1" ] ; then
+		case "$1" in
+			$DMROOT.*)
+				prepare_execute_method "$DMROOT" root_get_oid root_getnext_oid
+				return 0
+			;;
+		esac
+	fi
+	return 1
+}
+
+function root_get_oid(){
+	local ret
+	local oid="$1"
+	find_execute_method $oid entry_execute_method_root
+	ret=$?
+	if [ $ret == 0 ] && [ -n "$g_get_oid" ]	; then
+		syslogger "=> <<root_get_oid>> begin: $g_get_oid oid=$oid"
+		$g_get_oid "$oid" 
+		ret=$?
+		syslogger "=> <<root_get_oid>> end :$get_oid oid=$oid ret=$ret"
+	fi
+	return $ret 
+}
+
+function get_next_nodeid(){
+	local curoid=${1#$DMROOT.}
+	curoid=${curoid%%.*}
+	[ -z "$curoid" ] && curoid="0"	
+	local mid
+	local id=0
+	local nextoid
+	
+	for m in $prefix_list; do
+		mid=${m#$DMROOT.}
+		mid=${mid%%.*}	
+		[ -z "$mid" ] && continue
+		if [ $mid -gt $curoid ] ; then
+			if [ $id == 0 ] || [ $mid -lt $id ] ; then
+				id=$mid
+				nextoid=$m
+			fi
+		fi
+#		syslogger "## Mic: ====curoid=$curoid,m=$m,mid=$mid ####"
+	done	
+	echo "$nextoid"
+#	syslogger "## Mic: ===== select id=$id,curoid=$oid, nextoid=$nextoid"
+	[ -z "$nextoid" ] && return 1
+	return 0
+}
+
+function root_getnext_oid(){
+	local first
+	local oid=$1
+	local nextoid
+	if [ "$1" == "$UCDROUTER" ] || [ "$1" == "$DMROOT" ]; then
+		nextoid=$(get_next_nodeid $oid)
+		[ -n "$nextoid" ] && {
+			find_execute_method $nextoid entry_execute_method_root
+			if [ $? == 0 ] && [ -n "$g_getnext_oid" ]; then 
+				nextoid=$($g_getnext_oid $nextoid)	
+			fi	
+		}
+		echo "$nextoid"
+		return 0
+	fi	
+	for entry in $entry_execute_method_list; do
+		g_getnext_oid=""
+		if [ "$entry" == "entry_execute_method_root" ]; then
+			continue
+		fi
+		$entry $oid	
+		ret=$?
+		[ $ret != 0 ] && continue
+		[ -n "$g_getnext_oid" ] && {
+			nextoid=$($g_getnext_oid $oid)
+			if [ -n "$nextoid" ]; then
+				echo "$nextoid"
+				return 0
+			fi 
+			nextoid=$(get_next_nodeid $oid)
+			ret=$?
+			[ $ret == 0 ] && {
+	                        find_execute_method $nextoid entry_execute_method_root                
+	                        if [ $? == 0 ] && [ -n "$g_getnext_oid" ]; then                       
+	                                nextoid=$($g_getnext_oid $nextoid)                              
+	                        fi                                                                    
+	                        echo "$nextoid"
+				return 0
+			}
+		}
+	done	
+	unmark_root_task
+	return 1
+}
+

@@ -1,0 +1,14 @@
+input="/tmp/social_authes"
+refstamp=$(date +%s)
+refstamp=$((refstamp - 60)) #if the entry was added 60 sec earlier
+while IFS= read -r var
+do
+        ip=$(echo $var | awk '{print $1}')
+        stamp=$(echo $var | awk '{print $2}')
+        logger "processing $ip -> $stamp"
+        if [ "$refstamp" -gt "$stamp" ]; then
+                logger "kicking out user $ip"
+                chilli_query remgarden data 0.0.0.0:443 ip "$ip"
+                sed -i "/$var/d" $input
+        fi
+done < "$input"

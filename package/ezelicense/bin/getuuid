@@ -1,0 +1,8 @@
+#!/bin/sh
+
+MAC=$(ifconfig eth0 | grep HWaddr | awk '{print $5}')
+CPU=$(cat /proc/cpuinfo | grep cpu | head -n1)
+
+UUID=$(echo "$MAC$CPU" | sha256sum | awk '{print $1}')
+
+echo ${UUID:0:8}-${UUID:8:4}-${UUID:12:4}-${UUID:16:4}-${UUID:20:12}

@@ -1,0 +1,7 @@
+#!/bin/sh
+
+[ "$ACTION" == "ifup" ] || exit 0
+
+if [ "$INTERFACE" = "wan" ] || [ "$INTERFACE" = "SIM" ]; then
+        /etc/init.d/chilli start
+fi

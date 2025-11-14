@@ -1,0 +1,48 @@
+
+config ttyM0
+	option localport '4001'
+	option timeout '300'
+	option baud '115200'
+	option data '8DATABITS'
+	option stop '1STOPBIT'
+	option parity 'NONE'
+	option netpro 'tcpserver'
+	option maxconn '6'
+	option tranpro 'raw'
+	option enable '1'
+
+config ttyM1
+	option localport '3030'
+	option timeout '300'
+	option baud '115200'
+	option data '8DATABITS'
+	option stop '1STOPBIT'
+	option parity 'NONE'
+	option netpro 'tcpserver'
+	option maxconn '6'
+	option tranpro 'raw'
+	option enable '1'
+
+config ttyCAN1
+	option localport '4002'
+	option timeout '300'
+	option data '8DATABITS'
+	option stop '1STOPBIT'
+	option parity 'NONE'
+	option netpro 'tcpserver'
+	option maxconn '6'
+	option tranpro 'raw'
+	option enable '1'
+	option device '/dev/ttyMSM2'
+
+config ttyCAN2
+	option localport '4003'
+	option timeout '300'
+	option data '8DATABITS'
+	option stop '1STOPBIT'
+	option parity 'NONE'
+	option netpro 'tcpserver'
+	option maxconn '6'
+	option tranpro 'raw'
+	option enable '1'
+	option device '/dev/ttyMSM3'

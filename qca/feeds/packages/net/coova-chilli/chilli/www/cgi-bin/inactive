@@ -1,0 +1,27 @@
+#!/bin/sh
+
+REG=$(uci get ezemanage.licence.registered)
+
+HTML1=$(cat /etc/ezelink/ezemanage/html/inactive_page_header.html)
+HTML2=$(cat /etc/ezelink/ezemanage/html/inactive_page_footer.html)
+MAC="$(awk '{ print toupper($0) }' /sys/class/net/eth0/address)"
+
+
+echo "Content-type: text/html"
+echo ""
+if [ $REG == "1" ]; then
+echo "<!DOCTYPE html>"
+echo "<html>"
+echo "   <head>"
+echo "      <title>HTML Meta Tag</title>"
+echo "      <meta http-equiv = \"refresh\" content = \"2; url = /cgi-bin/register\" />"
+echo "   </head>"
+echo "   <body>"
+echo "      <p>Registered! Redirecting...</p>"
+echo "   </body>"
+echo "</html>"
+else
+echo $HTML1
+echo $MAC
+echo $HTML2
+fi

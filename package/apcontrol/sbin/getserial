@@ -1,0 +1,582 @@
+#!/bin/sh
+
+. /lib/functions.sh
+
+[ -z "$1" ] && {
+	cat <<EOF
+Usage $0 <command> <opton>  <value>
+
+	command: 
+		set      set value to flash or other
+		get      get value from flash or other
+		button  <start> or <stop> button
+		led      <on> or <off> led
+		ssh      <on> or <off> ssh
+		default  Restore Factory
+
+	option:
+		 SN                   get or set SN number
+		 MAC                  get or set MAC address(XX:XX:XX:XX:XX:XX)
+		 IMEI                 get or set modem IMEI number
+		 VENDOR_ID            get or set product infomaton
+		 HWVER                get or set hardware version
+		 DEVICE_ID            get or set device number
+		 VERSION              get software version and make time
+		 SSID                 get or set wifi SSID default
+		 WPAKEY               get or set wifi WPAKET default
+		 LTE_SIGNAL           get lte signal
+		 LTE_SIM              get sim stauts
+		 SSH                  get ssh status
+		 RTC_TIME             get or set rtc time(XX-XX-XX XX:XX:XX)
+		 SD_STATUS            get SD status
+		 USB_STATUS           get usb status
+		 SIM_SWITCH           get or set (1 or 2)
+EOF
+	exit 1
+}
+ 
+function set_sn()
+{
+	echo -n -e "SN:$1" >/tmp/bigtmt_set_sh
+	test_mtd=$(find_mtd_part 0:TEST)
+	dd if=/dev/zero of=${test_mtd} bs=32 count=1 seek=0 2>/dev/null
+	dd if=/tmp/bigtmt_set_sh of=${test_mtd} bs=32 count=1 seek=0 2>/dev/null
+	/bin/sync
+}
+
+function get_sn()
+{
+	test_mtd=$(find_mtd_part 0:TEST)
+	dd if=${test_mtd} of=/tmp/bigtmt_get_sn bs=32 count=1 skip=0 2>/dev/bull
+	cat /tmp/bigtmt_get_sn | grep SN | awk -F':' '{print $2}'
+	echo
+	rm -rf /tmp/bigtmt_get_sn
+	/bin/sync
+}
+
+function set_mac()
+{
+	result=`echo "$1"|grep -E '^([A-Fa-f0-9]{2}[:]){5}[A-Fa-f0-9]{2}$'`
+	[ -z ${result} ] && echo "mac address is error" && exit 1
+
+	echo -n -e "MAC#$1" >/tmp/bigtmt_set_sh
+	set_eth_mac $1  &>/dev/null
+	test_mtd=$(find_mtd_part 0:TEST)
+	dd if=/dev/zero of=${test_mtd} bs=32 count=1 seek=1 2>/dev/null
+	dd if=/tmp/bigtmt_set_sh of=${test_mtd} bs=32 count=1 seek=1 2>/dev/null
+	/bin/sync
+}
+
+function get_mac()
+{
+	test_mtd=$(find_mtd_part 0:TEST)
+	dd if=${test_mtd} of=/tmp/bigtmt_get_mac bs=32 count=1 skip=1 2>/dev/bull
+	cat /tmp/bigtmt_get_mac | grep MAC | awk -F'#' '{print $2}'
+	echo
+	rm -rf /tmp/bigtmt_get_mac
+	/bin/sync
+}
+
+function set_vendor_id()
+{
+	echo -n -e "VENDOR_ID:$1" >/tmp/bigtmt_set_sh
+	test_mtd=$(find_mtd_part 0:TEST)
+	dd if=/dev/zero of=${test_mtd} bs=32 count=1 seek=2 2>/dev/null
+	dd if=/tmp/bigtmt_set_sh of=${test_mtd} bs=32 count=1 seek=2 2>/dev/null
+	/bin/sync
+}
+
+function get_vendor_id()
+{
+	test_mtd=$(find_mtd_part 0:TEST)
+	dd if=${test_mtd} of=/tmp/bigtmt_get_vendor bs=32 count=1 skip=2 2>/dev/bull
+	cat /tmp/bigtmt_get_vendor | grep VENDOR_ID | awk -F':' '{print $2}'
+	echo
+	rm -rf /tmp/bigtmt_get_vendor
+	/bin/sync
+}
+
+function set_hwver()
+{
+	echo -n -e "HWVER:$1" >/tmp/bigtmt_set_sh
+	test_mtd=$(find_mtd_part 0:TEST)
+	dd if=/dev/zero of=${test_mtd} bs=32 count=1 seek=3 2>/dev/null
+	dd if=/tmp/bigtmt_set_sh of=${test_mtd} bs=32 count=1 seek=3 2>/dev/null
+	/bin/sync
+}
+
+function get_hwver()
+{
+	test_mtd=$(find_mtd_part 0:TEST)
+	dd if=${test_mtd} of=/tmp/bigtmt_get_hwver bs=32 count=1 skip=3 2>/dev/bull
+	cat /tmp/bigtmt_get_hwver | grep HWVER | awk -F':' '{print $2}'
+	echo
+	rm -rf /tmp/bigtmt_get_hwver
+	/bin/sync
+}
+
+function set_device_id()
+{
+	echo -n -e "DEVICE_ID:$1" >/tmp/bigtmt_set_sh
+	test_mtd=$(find_mtd_part 0:TEST)
+	dd if=/dev/zero of=${test_mtd} bs=32 count=1 seek=4 2>/dev/null
+	dd if=/tmp/bigtmt_set_sh of=${test_mtd} bs=32 count=1 seek=4 2>/dev/null
+	/bin/sync
+}
+
+function get_device_id()
+{
+	test_mtd=$(find_mtd_part 0:TEST)
+	dd if=${test_mtd} of=/tmp/bigtmt_get_device bs=32 count=1 skip=4 2>/dev/bull
+	cat /tmp/bigtmt_get_device | grep DEVICE_ID | awk -F':' '{print $2}'
+	echo
+	rm -rf /tmp/bigtmt_get_device
+	/bin/sync
+}
+
+function set_ssid()
+{
+	echo -n -e "SSID:$1" >/tmp/bigtmt_set_sh
+	test_mtd=$(find_mtd_part 0:TEST)
+	dd if=/dev/zero of=${test_mtd} bs=32 count=1 seek=5 2>/dev/null
+	dd if=/tmp/bigtmt_set_sh of=${test_mtd} bs=32 count=1 seek=5 2>/dev/null
+	/bin/sync
+}
+
+function get_ssid()
+{
+	test_mtd=$(find_mtd_part 0:TEST)
+	dd if=${test_mtd} of=/tmp/bigtmt_get_ssid bs=32 count=1 skip=5 2>/dev/bull
+	cat /tmp/bigtmt_get_ssid | grep SSID | awk -F':' '{print $2}'
+	echo
+	rm -rf /tmp/bigtmt_get_ssid
+	/bin/sync
+}
+
+function set_wpakey()
+{
+	echo -n -e "WPAKEY:$1" >/tmp/bigtmt_set_sh
+	test_mtd=$(find_mtd_part 0:TEST)
+	dd if=/dev/zero of=${test_mtd} bs=32 count=1 seek=6 2>/dev/null
+	dd if=/tmp/bigtmt_set_sh of=${test_mtd} bs=32 count=1 seek=6 2>/dev/null
+	/bin/sync
+}
+
+function get_wpakey()
+{
+	test_mtd=$(find_mtd_part 0:TEST)
+	dd if=${test_mtd} of=/tmp/bigtmt_get_wpakey bs=32 count=1 skip=6 2>/dev/bull
+	cat /tmp/bigtmt_get_wpakey | grep WPAKEY | awk -F':' '{print $2}'
+	echo
+	rm -rf /tmp/bigtmt_get_wpakey
+	/bin/sync
+}
+
+function get_imei()
+{
+	uci get modem_info.@modem[0].imei
+}
+
+function get_version()
+{
+	target=$(ubus call system board|grep target| awk -F':' '{print $2}'|sed -r 's/^ "(.*)"./\1/')
+	version=$(ubus call system board|grep version| awk -F':' '{print $2}'|sed -r 's/^ "(.*)"./\1/')
+	revision=$(ubus call system board|grep revision| awk -F':' '{print $2}'|sed -r 's/^ "(.*)"./\1/')
+	echo "$target $version $revision"                                                                
+	time=$(cat /proc/version | awk -F'#' '{print $2}')                                               
+	echo "$time"
+}
+
+function button_start()
+{
+	mv /etc/rc.button/reset            /usr/local/test/ &>/dev/null
+	mv /etc/hotplug.d/button/50-wps   /usr/local/test/ &>/dev/null
+	cp /usr/local/test/test_reset   /etc/hotplug.d/button/test_reset &>/dev/null
+	cp /usr/local/test/test_wps   /etc/hotplug.d/button/test_wps &>/dev/null
+	touch  /usr/local/test/button.log &>/dev/null
+	tail -f /usr/local/test/button.log &
+	/bin/sync
+}
+
+function button_stop()
+{
+	mv   /usr/local/test/reset  /etc/rc.button/          &>/dev/null
+	mv   /usr/local/test/50-wps  /etc/hotplug.d/button/ &>/dev/null
+	rm -rf /etc/hotplug.d/button/test_reset &>/dev/null
+	rm -rf /etc/hotplug.d/button/test_wps &>/dev/null
+	killall	tail &>/dev/null
+	rm -rf /usr/local/test/button.log   &>/dev/null
+	/bin/sync
+}
+
+function usb_status()
+{
+	if [ -f /tmp/test_usb.lock ];then
+		echo "USB device exists !"
+	else
+		echo "USB device not found !"
+	fi
+
+}
+
+function sd_status()
+{
+	if [ -f /tmp/test_sd.lock ];then
+		echo "SD device exists !"
+	else
+		echo "SD device not found !"
+	fi
+
+}
+
+function get_sim_switch()
+{
+	sim=$(uci get modem_info.simswitch.cardslot)
+	echo "$sim"
+}
+
+function set_sim_switch()
+{
+	uci set modem_info.simswitch.mode="manual"
+	uci set modem_info.simswitch.cardslot=$1
+	uci commit modem_info
+	/etc/init.d/modem simswitch
+}
+
+
+function led_on()
+{
+	if [ -f /usr/local/test/ledctrl ];then
+		echo &>/dev/null
+	else
+		mv /usr/bin/ledctrl  /usr/local/test/ &>/dev/null
+	fi
+	
+	/bin/sync
+	
+	/usr/local/test/ledctrl all_on
+	
+}
+
+function led_off()
+{
+	if [ -f /usr/local/test/ledctrl ];then
+		echo &>/dev/null
+	else
+		mv /usr/bin/ledctrl  /usr/local/test/ &>/dev/null
+	fi
+	
+	/bin/sync
+	/usr/local/test/ledctrl all_off
+}
+
+function get_sim_state()
+{
+	ubus call at_modem get_sim_status
+}
+
+function get_signal()
+{
+	ubus call at_modem get_sim_status
+	ubus call at_modem get_register_info
+	ubus call at_modem get_signal_info
+}
+
+function ssh_on()
+{
+	echo -n -e "SSH:ON" >/tmp/bigtmt_set_sh
+	test_mtd=$(find_mtd_part 0:TEST)
+	dd if=/dev/zero of=${test_mtd} bs=32 count=1 seek=7 2>/dev/null
+	dd if=/tmp/bigtmt_set_sh of=${test_mtd} bs=32 count=1 seek=7 2>/dev/null
+	/bin/sync
+}
+
+function ssh_off()
+{
+	echo -n -e "SSH:OFF" >/tmp/bigtmt_set_sh
+	test_mtd=$(find_mtd_part 0:TEST)
+	dd if=/dev/zero of=${test_mtd} bs=32 count=1 seek=7 2>/dev/null
+	dd if=/tmp/bigtmt_set_sh of=${test_mtd} bs=32 count=1 seek=7 2>/dev/null
+	/bin/sync
+}
+
+function get_ssh()
+{
+	test_mtd=$(find_mtd_part 0:TEST)
+	dd if=${test_mtd} of=/tmp/bigtmt_get_ssh bs=32 count=1 skip=7 2>/dev/bull
+	cat /tmp/bigtmt_get_ssh | grep SSH | awk -F':' '{print $2}'
+	echo
+	rm -rf /tmp/bigtmt_get_ssh
+	/bin/sync
+}
+
+function set_wifi_cal_first_flag()
+{
+	echo -n -e "FIRST:1" >/tmp/bigtmt_set_sh
+	test_mtd=$(find_mtd_part 0:TEST)
+	dd if=/dev/zero of=${test_mtd} bs=32 count=1 seek=8 2>/dev/null
+	dd if=/tmp/bigtmt_set_sh of=${test_mtd} bs=32 count=1 seek=8 2>/dev/null
+	rm -rf /tmp/bigtmt_set_sh
+}
+
+function get_wifi_cal_first_flag()
+{
+	test_mtd=$(find_mtd_part 0:TEST)
+	dd if=${test_mtd} of=/tmp/bigtmt_get_first bs=32 count=1 skip=8 2>/dev/bull
+	cat /tmp/bigtmt_get_first
+	echo
+	rm -rf /tmp/bigtmt_get_first
+	/bin/sync
+}
+
+function set_wifi_cal_first_md5()
+{
+	echo -n -e "$1" >/tmp/bigtmt_set_sh
+	test_mtd=$(find_mtd_part 0:TEST)
+	dd if=/dev/zero of=${test_mtd} bs=32 count=1 seek=9 2>/dev/null
+	dd if=/tmp/bigtmt_set_sh of=${test_mtd} bs=32 count=1 seek=9 2>/dev/null
+	/bin/sync
+}
+
+function set_wifi_cal_md5()
+{
+	echo -n -e "$1" >/tmp/bigtmt_set_sh
+	test_mtd=$(find_mtd_part 0:TEST)
+	dd if=/dev/zero of=${test_mtd} bs=32 count=1 seek=10 2>/dev/null
+	dd if=/tmp/bigtmt_set_sh of=${test_mtd} bs=32 count=1 seek=10 2>/dev/null
+	/bin/sync
+}
+
+function get_wifi_cal_md5()
+{
+	test_mtd=$(find_mtd_part 0:TEST)
+	dd if=${test_mtd} of=/tmp/bigtmt_get_sh bs=32 count=1 skip=9 2>/dev/null
+	first=$(cat /tmp/bigtmt_get_sh)
+	dd if=${test_mtd} of=/tmp/bigtmt_get_sh bs=32 count=1 skip=10 2>/dev/null
+	md5=$(cat /tmp/bigtmt_get_sh)
+	if [ $first != $md5 ];then
+		echo -e "Calibration completed"
+		echo
+	else
+		echo -e "Unfinished calibration"
+		echo
+	fi
+
+	/bin/sync
+}
+
+function get_rtc()
+{
+	hwclock -w
+	hwclock -r
+}
+
+function set_rtc()
+{
+	date -s "$1"
+	hwclock -w
+	hwclock -r
+}
+
+function default()
+{
+	uci set modem_info.simswitch.cardslot=1
+	uci commit modem_info
+	/etc/init.d/modem simswitch
+
+	/etc/init.d/modem mreset  > /dev/null
+	jffs2reset -y && reboot &
+}
+
+function set_option()
+{
+	case $1 in
+		SN)
+		set_sn "$2"
+		;;
+		MAC)
+		set_mac "$2"
+		;;
+		VENDOR_ID)
+		set_vendor_id "$2"
+		;;
+		HWVER)
+		set_hwver "$2"
+		;;
+		DEVICE_ID)
+		set_device_id "$2"
+		;;
+		SSID)
+		set_ssid "$2"
+		;;
+		WPAKEY)
+		set_wpakey "$2"
+		;;
+		FIRST)
+		set_wifi_cal_first_flag
+		;;
+		WIFI_CAL_FIRST)
+		set_wifi_cal_first_md5 "$2"
+		;;
+		WIFI_CAL)
+		set_wifi_cal_md5 "$2"
+		;;
+		RTC_TIME)
+		set_rtc "$2"
+		;;
+		SIM_SWITCH)
+		set_sim_switch "$2"
+		;;
+		*)
+		echo -e "pls input:$0   check command"
+		;;
+	esac
+}
+
+function get_option()
+{
+	case $1 in
+		SN)
+		get_sn 
+		;;
+		MAC)
+		get_mac 
+		;;
+		IMEI)
+		get_imei 
+		;;
+		VENDOR_ID)
+		get_vendor_id 
+		;;
+		HWVER)
+		get_hwver
+		;;
+		DEVICE_ID)
+		get_device_id 
+		;;
+		VERSION)
+		get_version
+		;;
+		SSID)
+		get_ssid
+		;;
+		WPAKEY)
+		get_wpakey
+		;;
+		SSH)
+		get_ssh
+		;;
+		LTE_SIM)
+		get_sim_state
+		;;
+		LTE_SIGNAL)
+		get_signal
+		;;
+		WIFI_CAL)
+		get_wifi_cal_md5
+		;;
+		FIRST)
+		get_wifi_cal_first_flag
+		;;
+		USB_STATUS)
+		usb_status
+		;;
+		RTC_TIME)
+		get_rtc
+		;;
+		SD_STATUS)
+		sd_status
+		;;		
+		SIM_SWITCH)
+		get_sim_switch
+		;;
+		*)
+		echo -e "pls input:$0   check command"
+		;;
+	esac
+}
+
+function led_option()
+{
+	case $1 in
+		on)
+		led_on 
+		;;
+		off)
+		led_off
+		;;
+		*)
+		echo -e "pls input:$0   check command"
+		;;
+	esac
+}
+
+function button_option()
+{
+	case $1 in
+		start)
+		button_start 
+		;;
+		stop)
+		button_stop
+		;;
+		*)
+		echo -e "pls input:$0   check command"
+		;;
+	esac
+}
+
+function usb_option()
+{
+	case $1 in
+		start)
+		usb_start 
+		;;
+		stop)
+		usb_stop
+		;;
+		*)
+		echo -e "pls input:$0   check command"
+		;;
+	esac
+}
+
+function ssh_option()
+{
+	case $1 in
+		on)
+		ssh_on 
+		;;
+		off)
+		ssh_off
+		;;
+		*)
+		echo -e "pls input:$0   check command"
+		;;
+	esac
+}
+
+case $1 in
+	set)
+	#rm -rf /etc/config/boardinfo
+	set_option $2 "$3"
+	;;
+	get)
+	get_option $2
+	;;
+	button)
+	button_option $2
+	;;
+	led)
+	led_option $2
+	;;
+	ssh)
+	ssh_option $2
+	;;
+	default)
+	default
+	;;
+	*)
+	echo -e "pls input:$0   check command"
+	;;
+esac

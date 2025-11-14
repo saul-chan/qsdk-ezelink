@@ -1,0 +1,296 @@
+#!/bin/sh
+#  Copyright 2021-2025 Aspire Technologies (Shenzhen) Limited. all rights reserved
+#	Author: Michael Liu
+#   Date: 2022.11.28
+
+
+#将模块链到一起
+DECLARE $LANDevice entry_execute_method_lan
+
+LAN_FIELD_MAX=1
+LAN_IFNAME_IDX=$LAN_FIELD_MAX;      LAN_IFNAME=$LANDevice.$LAN_IFNAME_IDX;           let LAN_FIELD_MAX++
+LAN_STPENABLE_IDX=$LAN_FIELD_MAX;   LAN_STPENABLE=$LANDevice.$LAN_STPENABLE_IDX;     let LAN_FIELD_MAX++
+LAN_IPADDRESS_IDX=$LAN_FIELD_MAX;   LAN_IPADDRESS=$LANDevice.$LAN_IPADDRESS_IDX;     let LAN_FIELD_MAX++
+LAN_NETMASK_IDX=$LAN_FIELD_MAX;     LAN_NETMASK=$LANDevice.$LAN_NETMASK_IDX;         let LAN_FIELD_MAX++
+LAN_COMMIT_IDX=$LAN_FIELD_MAX;      LAN_COMMIT=$LANDevice.$LAN_COMMIT_IDX;          
+
+DECLARE_FUNC_MAP LAN_FUNC_MAP ${LAN_IFNAME} "lan_get_ifname" "" "string"
+DECLARE_FUNC_MAP LAN_FUNC_MAP ${LAN_IPADDRESS} "lan_get_ipaddress" "lan_set_ipaddress" "ipaddress"
+DECLARE_FUNC_MAP LAN_FUNC_MAP ${LAN_NETMASK} "lan_get_netmask" "lan_set_netmask" "ipaddress"
+DECLARE_FUNC_MAP LAN_FUNC_MAP ${LAN_STPENABLE} "lan_get_stpenable" "lan_set_stpenable" "integer"
+DECLARE_FUNC_MAP LAN_FUNC_MAP ${LAN_COMMIT} "echo 0" "lan_setting_commit" "integer"
+
+function entry_execute_method_lan(){
+    case "$1" in
+		$LANDevice|		\
+		$LANDevice.*)	
+			#调用格式：<模块OID> <读OID值函数> <读下一个OID值函数> <写OID值函数>
+			#<写OID值函数>：当缺省时表示该模块只读
+			prepare_execute_method $LANDevice landevice_get_oid landevice_getnext_oid landevice_set_oid
+		return 0
+		;;
+	esac
+	return 1
+}
+
+function landevice_get_oid(){
+    local oid="$1"
+	local suffix=${1#$LANDevice}
+    #格式: 
+    # 1)LANDevice.[1-x].0
+	local oid="$1"
+	local suffix=${1#$LANDevice}  #取$LANDevice的后缀
+    local ret
+	if [ "$suffix" != "$LANDevice" ] && [ -n "$suffix" ]; then
+        local n1 n2
+        suffix=${suffix#.}   #去掉第一个.
+        nf=$(echo "$suffix" | awk -F '.' '{print NF}')   #取suffix的以.分割后的节点数，如2.0，nf=2
+        n1=${suffix%%.*}
+        suffix=${suffix#*.}
+        n2=${suffix%%.*}
+        local handler type
+        local scarlaroid=${oid%%.0}
+        if [ "$n1" = $LAN_IPADDRESS_IDX ] || [ "$n1" == $LAN_NETMASK_IDX ]; then
+            scarlaroid=$LANDevice.$n1
+            n2=0
+        fi
+        FIND_READ_FUNC "${scarlaroid}" handler type "$LAN_FUNC_MAP"
+        
+        if [ -n "$handler" ] && [ "$n2" == 0 ]; then
+            write_response "$oid" $oid
+            write_response "$oid" "$type"
+            local value=`$handler`
+            write_response "$oid" "$value"
+            return 0
+        fi
+    fi
+#    write_response "$oid" "$oid"    #echo "$oid"
+#	write_response "$oid" "string" #echo "integer"
+#	write_response "$oid" "$suffix"  #echo "$value"
+    [ "$PERSIST" == "1" ] && {
+		echo "NONE"
+		return 0
+	}
+    return 1
+}
+
+function landevice_getnext_oid(){
+	local oid="$1"
+	local suffix=${1#$LANDevice}  #取$LANDevice的后缀
+	local nextoid
+
+	if [ "$suffix" == "$1" ] ; then
+		nextoid=""	#NOT FOUND
+	elif [ -z "$suffix" ]; then
+		nextoid=$LANDevice.1.0
+	else
+        local n1 n2
+        suffix=${suffix#.}   #去掉第一个.
+        nf=$(echo "$suffix" | awk -F '.' '{print NF}')   #取suffix的以.分割后的节点数，如1.2，nf=2
+        n1=${suffix%%.*}    #n1对应取值为:LAN_IFNAME_IDX(1),LAN_IPADDRESS_IDX(2),LAN_NETMASK_IDX(3),LAN_STPENABLE_IDX(4),
+                            #LAN_COMMIT_IDX, n1 应满足 n1 < LAN_FIELD_MAX(5)
+        suffix=${suffix#*.}
+        n2=${suffix%%.*}
+        if [ "$nf" == 1 ] && [ "$n1" -le $LAN_FIELD_MAX ]; then
+            if [ "$n1" = $LAN_IPADDRESS_IDX ] ; then
+                nextoid=$LAN_IPADDRESS.$(lan_get_ipaddress)
+            elif [ "$n1" != $LAN_NETMASK_IDX ]; then
+                nextoid=$LAN_NETMASK.$(lan_get_netmask)
+            else
+                nextoid=$LANDevice.${n1}.0
+            fi
+        elif [ "$nf" == 2 ] && [ "$n2" == 0 ] && [ "$n1" -lt $LAN_FIELD_MAX ]; then
+            if [ "$n1" == $((LAN_IPADDRESS_IDX-1)) ]; then
+                nextoid=$LAN_IPADDRESS.$(lan_get_ipaddress)
+            elif [ "$n1" == $((LAN_NETMASK_IDX-1)) ]; then
+                nextoid=$LAN_NETMASK.$(lan_get_netmask)
+            else
+                nextoid=$LANDevice.$((n1+1)).0
+            fi
+        elif [ $((n1+1)) = $LAN_IPADDRESS_IDX ]; then
+            nextoid=$LAN_IPADDRESS.$(lan_get_ipaddress)
+        elif [ $((n1+1)) = $LAN_NETMASK_IDX ]; then
+            nextoid=$LAN_NETMASK.$(lan_get_netmask)
+        elif [ $((n1+1)) -le $LAN_FIELD_MAX ]; then
+            nextoid=$LANDevice.$((n1+1)).0
+        fi
+    fi
+    echo "$nextoid"
+    [ -z "$nextoid" ] && return 1
+    return 0
+}
+
+function landevice_set_oid(){
+    local oid="$1"
+	local suffix=${1#$LANDevice}
+    #格式: 
+    # 1)LANDevice.[1-x].0
+	local oid="$1"
+	local suffix=${1#$LANDevice}  #取$LANDevice的后缀
+    local ret
+	if [ "$suffix" != "$LANDevice" ] && [ -n "$suffix" ]; then
+        local n1 n2
+        suffix=${suffix#.}   #去掉第一个.
+        nf=$(echo "$suffix" | awk -F '.' '{print NF}')   #取suffix的以.分割后的节点数，如2.0，nf=2
+        n1=${suffix%%.*}
+        suffix=${suffix#*.}
+        n2=${suffix%%.*}
+        local handler type
+        local scarlaroid=${oid%%.0}
+        if [ "$n1" = $LAN_IPADDRESS_IDX ] || [ "$n1" == $LAN_NETMASK_IDX ]; then
+            scarlaroid=$LANDevice.$n1
+            n2=0
+        fi
+        FIND_WRITE_FUNC "${scarlaroid}" handler type "$LAN_FUNC_MAP"
+#echo "landevice_set_oid: oid=$oid,handler=$handler,type=$type,params=$*" >>/tmp/debug.log        
+        if [ -n "$handler" ] && [ "$n2" == 0 ]; then
+            $handler "$oid" "$3" "$2" "$type"
+            [ $? == 0 ] && {
+                return 0
+            }
+        fi
+    fi
+    echo "not-writable"
+    return 0
+}
+
+function lan_get_ifname(){
+    local ifname=`$UCI_GET network.lan.ifname`
+    ifname=$(echo "$ifname"|tr ' ' ',')
+	echo "$ifname"
+    return 0
+}
+
+function lan_get_ipaddress(){
+    local addr=`$UCI_GET network.lan.ipaddr`
+	addr=${addr:-0.0.0.0}
+    echo ${addr}
+    return 0
+}
+
+function is_valid_ipv4addr(){
+    [ $(echo "$1" | grep -o '\.' | wc -l) != 3 ] && {
+        #格式不正确
+        return 1
+    }
+    local addr=$(echo $1 | tr '.' ' ')
+    #检查每个位是否超出255
+    for a in $addr; do
+        [ $(echo "$a" | grep -E '[^0-9]' | wc -l ) -gt 0 ] &&{
+            #含有非数字
+            return 1
+        }
+        [ $a -gt 255 ] &&{
+            #超过255,不是正确的IPv4地址
+            return 1
+        }
+    done
+    return 0
+}
+
+function lan_set_ipaddress(){
+    #输入参数:
+    #$1: oid
+    #$2: 待写入的数值
+    #$3: 待写入的数据类型
+    #$4: DECLARE_FUNC_MAP 定义要求的类型
+    #先检查IP地址是否正确
+    local ipaddr=${2} 
+    is_valid_ipv4addr $ipaddr || {
+        echo "wrong-type"
+        return 0
+    }
+    $UCI_SET network.lan.ipaddr=$ipaddr
+    return 0
+}
+
+function lan_get_netmask(){
+    local netmask=`$UCI_GET network.lan.netmask`
+	netmask=${netmask:-255.0.0.0}
+    echo ${netmask}
+    return 0
+}
+
+is_valid_netmask(){
+    [ $(echo "$1" | grep -o '\.' | wc -l) != 3 ] && {
+        #格式不正确
+        return 1
+    }
+    local addr=$(echo $1 | tr '.' ' ')
+    local bin
+    local s b
+    s=1
+    for a in $addr; do
+        [ $(echo "$a" | grep -E '[^0-9]' | wc -l ) -gt 0 ] &&{
+            #含有非数字
+            return 1
+        }
+        [ $a -gt 255 ] &&{
+            #超过255,不是正确的IPv4地址
+            return 1
+        }
+        [ $a -gt 0 ] && [ $a -lt 128 ] && {
+            return 1
+        }
+        bin=$(echo "obase=2;$a" | bc)
+        for i in 0 1 2 3 4 5 6 7; do
+            b=${bin:$i:1}
+            if [ "$b" = "0" ] || [ -z "$b" ]; then
+                s=0
+            elif [ $s -eq 0 ]; then
+                #二进制高位不是连续的1
+                return 1
+            fi
+        done
+    done
+    return 0
+} 
+
+function lan_set_netmask(){
+    #输入参数:
+    #$1: oid
+    #$2: 待写入的数值
+    #$3: 待写入的数据类型
+    #$4: DECLARE_FUNC_MAP 定义要求的类型
+    #先检查掩码地址是否正确
+    local ipaddr=${2} 
+    is_valid_netmask $ipaddr || {
+        echo "wrong-type"
+        return 0
+    }
+    $UCI_SET network.lan.netmask=$ipaddr
+    return 0
+}
+
+function lan_get_stpenable(){
+    local stp=`$UCI_GET network.lan.stp`
+    [ "$stp" = 'true' ] || [ "$stp" = 1 ] && {
+        echo "1"
+        return 0
+    }
+    echo "0"
+    return 0
+}
+
+function lan_set_stpenable(){
+    local value=$2
+    if [ "$value" != 1 ] ; then
+        value=0
+    fi
+    common_set_bool "network.lan.stp" "$value" "1" ""
+    return 0
+}
+
+function lan_setting_commit(){
+    local oid=$1
+    local value=$2
+    local type=$3
+    if [ "$value" == "1" ]; then
+        #提交修改
+        $UCI_COMMIT network
+    else
+        #撤销修改
+        $UCI_REVERT network
+    fi
+    return 0
+}

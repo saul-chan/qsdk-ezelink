@@ -1,0 +1,39 @@
+#!/bin/sh /etc/rc.common
+# Copyright (C) 2007 OpenWrt.org
+
+START=80
+
+PID=$(cat "/tmp/run/apcontrol.pid")
+
+start() {
+model=$(cat /tmp/sysinfo/model | awk '{print $NF}')
+
+if [[ $model == "EZE-AP1810" || $model == "EZE-AP1850" || $model == "EZE-AP600" || $model == "EZE-AP1400" ]]; then
+  # If the model is one of the specified models, add fw_env.config
+  echo "/dev/mtd1 0x0 00010000 00010000" > /etc/fw_env.config
+fi
+    echo "Started" >> /tmp/apcontrol
+    MAC="$(awk '{ gsub(":","-"); print toupper($0) }' /sys/class/net/eth0/address)"
+    uci set ezelink.updater.router="$(slktool /dev/mmcblk0p25 model| awk '{print $2}')"
+    uci set ezemon.main.mac=$MAC
+    uci set ezemon.main.id="$(slktool /dev/mmcblk0p25 sn | awk '{print $2}')"
+	uci set ezelink.updater.sn="$(slktool /dev/mmcblk0p25 sn | awk '{print $2}')"
+
+if [[ $model == "EZE-AP1800" || $model == "EZE-AP1830" ]]; then
+  # If the model is AP1800 or AP1830, use ezelink_serial
+  uci set ezelink.updater.sn="$(/sbin/getserial get SN)"
+fi
+
+    uci set ezelink.updater.mac=$MAC
+    uci commit ezemon
+    uci commit ezelink
+    cp /etc/config/ezelink /etc/config-shadow/ezelink
+    cp /etc/config/ezemon /etc/config-shadow/ezemon
+    killall -9 apcontrol
+    /etc/init.d/rpcd start
+    /bin/apcontrol
+}
+
+stop() {
+    killall -9 apcontrol
+}

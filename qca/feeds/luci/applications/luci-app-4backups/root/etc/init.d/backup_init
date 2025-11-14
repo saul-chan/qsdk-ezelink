@@ -1,0 +1,24 @@
+#!/bin/sh /etc/rc.common
+# Copyright (C) 2014 OpenWrt.org
+
+START=50
+STOP=90
+
+kill_exe()
+{	
+	if [ $(pgrep -f $1 | wc -l) -ne 0 ];then
+		kk=$(pgrep -f $1)
+		kill -9 $kk
+	fi
+}
+
+start()
+{	
+	/bin/sh /etc/backupscript/backup &
+	
+}
+
+stop() {
+	kill_exe "/etc/backupscript/backup"
+}
+

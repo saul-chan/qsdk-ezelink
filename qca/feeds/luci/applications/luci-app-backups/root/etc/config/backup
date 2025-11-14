@@ -1,0 +1,7 @@
+
+config backup
+	option Recovery '60s'
+	option mode 'cold'
+	option MainChain 'wan'
+	option BackupLink 'none'
+

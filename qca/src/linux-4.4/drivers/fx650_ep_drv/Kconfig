@@ -1,0 +1,6 @@
+#
+# SPRD Soc drivers
+#
+source "drivers/fx650_ep_drv/sipa/Kconfig"
+
+source "drivers/fx650_ep_drv/modem/Kconfig"

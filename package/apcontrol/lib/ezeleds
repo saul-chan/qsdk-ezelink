@@ -1,0 +1,48 @@
+[[ $(ps | grep "ezeleds.sh" -c) -gt 3 ]] && exit 0
+[[ $(ps | grep uqmi -c) -ge 2 ]] && exit 0
+
+#4g signal leds
+#[[ $(ps | grep uqmi -c) -ge 2 ]] && killall uqmi
+signal=$(uqmi -d /dev/cdc-wdm0 --get-signal-info)
+rssi=$(echo "$signal" | grep rssi | tr -dc '0-9')
+echo $signal > /tmp/4ginfo
+
+[ -z $rssi ] && rssi="95"
+
+if [ $rssi -lt 50 ]; then
+        echo 255 > /sys/class/leds/led_s3/brightness
+else
+        echo 0 > /sys/class/leds/led_s3/brightness
+fi
+
+if [ $rssi -lt 60 ]; then
+        echo 255 > /sys/class/leds/led_s2/brightness
+else
+        echo 0 > /sys/class/leds/led_s2/brightness
+fi
+
+if [ $rssi -lt 70 ]; then
+        echo 255 > /sys/class/leds/led_s1/brightness
+else
+        echo 0 > /sys/class/leds/led_s3/brightness
+fi
+
+if [ ! -f /tmp/gps ]; then
+    echo 0 > /sys/class/leds/led_usb0/brightness
+else
+    let "diff=$(date +%s) - $(date -r /tmp/gps +%s)"
+
+    if [ "$diff" -gt "60" ]; then
+         echo 0 > /sys/class/leds/led_usb0/brightness
+    else
+         echo 255 > /sys/class/leds/led_usb0/brightness
+    fi
+fi
+
+wanipcnt=$(ifconfig wwan0| grep "inet addr" -c)
+
+if [ $wanipcnt = "0" ]; then
+        echo 0 > /sys/class/leds/led_wan/brightness
+else
+        echo 255 > /sys/class/leds/led_wan/brightness
+fi

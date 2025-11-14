@@ -1,0 +1,1320 @@
+<%#
+ Copyright 2008 Steven Barth <steven@midlink.org>
+ Copyright 2008-2011 Jo-Philipp Wich <jow@openwrt.org>
+ Licensed to the public under the Apache License 2.0.
+-%>
+
+<%
+	local fs = require "nixio.fs"
+	local util = require "luci.util"
+	local stat = require "luci.tools.status"
+	local ver = require "luci.version"
+
+	local has_dhcp = fs.access("/etc/config/dhcp")
+	local has_wifi = ((fs.stat("/etc/config/wireless", "size") or 0) > 0)
+	local has_modem = luci.sys.exec("uci -q get modem.@default[0]")
+	local has_modem1 = luci.sys.exec("uci -q get modem.SIM1")
+	local has_modem2 = luci.sys.exec("uci -q get modem.SIM2")
+	local has_modem3 = luci.sys.exec("uci -q get modem.SIM3")
+	local has_modem4 = luci.sys.exec("uci -q get modem.SIM4")
+	local has_mmcblk0p25 = luci.sys.exec("cat /proc/partitions | grep mmcblk0p25")
+
+	local sysinfo = luci.util.ubus("system", "info") or { }
+	local boardinfo = luci.util.ubus("system", "board") or { }
+	local unameinfo = nixio.uname() or { }
+	local theme = luci.sys.exec("uci -q get luci.main.mediaurlbase")
+	local meminfo = sysinfo.memory or {
+		total = 0,
+		free = 0,
+		buffered = 0,
+		shared = 0
+	}
+
+	local swapinfo = sysinfo.swap or {
+		total = 0,
+		free = 0
+	}
+
+	local has_dsl = fs.access("/etc/init.d/dsl_control")
+	
+	local has_temp = luci.sys.exec("ls /sys/class/ | grep thermal")
+	if has_temp then
+		cpu_temp=string.gsub(luci.sys.exec("cat /sys/class/thermal/thermal_zone0/temp"),"%s+","")
+		wifi0_temp=string.gsub(luci.sys.exec("thermaltool -i wifi0 -get|grep temp |awk '{print $3}' | awk -F ',' '{print $1}'"),"%s+","")
+		wifi1_temp=string.gsub(luci.sys.exec("thermaltool -i wifi1 -get|grep temp |awk '{print $3}' | awk -F ',' '{print $1}'"),"%s+","")
+	end
+	
+	if string.find(has_mmcblk0p25,"mmcblk0p25") then
+		sn=string.upper(luci.sys.exec("slktool /dev/mmcblk0p25 sn | awk -F ': ' '{print$NF}'"))
+	else
+		sn=string.upper(luci.sys.exec("hexdump -C -s 0 -n 16 /dev/mmcblk0p22 | sed -n 1p | awk \'{print $2$3$4$5$6$7$8}\'"))
+	end
+	
+	if luci.http.formvalue("status") == "1" then
+		local ntm = require "luci.model.network".init()
+		local wan = ntm:get_wannet()
+		local wan6 = ntm:get_wan6net()
+		
+		local SIM_CPIN = string.gsub(luci.sys.exec("uci -q -P /var/state get cellular.SIM.CPIN | grep '+CPIN' |awk -F ': ' '{print $2}'"),"%s+","")
+		local SIM_SLOT = string.gsub(luci.sys.exec("uci -q -P /var/state get cellular.SIM.SLOT | grep '+SLOT' |awk -F ': ' '{print $2}'"),"%s+","")
+		local SIM_CSQ = string.gsub(luci.sys.exec("uci -q -P /var/state get cellular.SIM.CSQ | grep '+CSQ' |awk -F ': ' '{print $2}'"),"%s+","")
+		local SIM_COPS = string.gsub(luci.sys.exec("uci -q -P /var/state get cellular.SIM.COPS | grep '+COPS' |awk -F ': ' '{print $2}'"),"%s+","")
+		local SIM_CEREG = string.gsub(luci.sys.exec("uci -q -P /var/state get cellular.SIM.CEREG | grep '+CEREG' |awk -F ': ' '{print $2}'"),"%s+","") 
+		local SIM_CGREG = string.gsub(luci.sys.exec("uci -q -P /var/state get cellular.SIM.CGREG | grep '+CGREG' |awk -F ': ' '{print $2}'"),"%s+","")
+		local SIM_C5GREG = string.gsub(luci.sys.exec("uci -q -P /var/state get cellular.SIM.C5GREG | grep '+C5GREG' |awk -F ': ' '{print $2}'"),"%s+","")
+		local SIM_BAND = string.gsub(luci.sys.exec("uci -q -P /var/state get cellular.SIM.BAND |awk '{$1=\"\"}1'"),"%s+","")
+		local SIM_CPSI = string.gsub(luci.sys.exec("uci -q -P /var/state get cellular.SIM.CPSI | grep '+CPSI' |awk -F ': ' '{print $2}'"),"%s+","")
+		local SIM_IMEI = string.gsub(luci.sys.exec("uci -q -P /var/state get cellular.SIM.IMEI | grep '+IMEI' |awk -F ': ' '{print $2}'"),"%s+","")
+		local SIM_IMSI = string.gsub(luci.sys.exec("uci -q -P /var/state get cellular.SIM.IMSI | grep '+IMSI' |awk -F ': ' '{print $2}'"),"%s+","")
+		local SIM_ICCID = string.gsub(luci.sys.exec("uci -q -P /var/state get cellular.SIM.CCID | grep '+CCID' |awk -F ': ' '{print $2}'"),"%s+","")
+		local SIM_RSRP = string.gsub(luci.sys.exec("uci -q -P /var/state get cellular.SIM.RSRP | grep '+RSRP' |awk -F ': ' '{print $2}'"),"%s+","")
+		local SIM_RSRQ = string.gsub(luci.sys.exec("uci -q -P /var/state get cellular.SIM.RSRQ | grep '+RSRQ' |awk -F ': ' '{print $2}'"),"%s+","")
+		local SIM_RSSI = string.gsub(luci.sys.exec("uci -q -P /var/state get cellular.SIM.RSSI | grep '+RSSI' |awk -F ': ' '{print $2}'"),"%s+","")
+		local SIM_SINR = string.gsub(luci.sys.exec("uci -q  -P /var/state get cellular.SIM.SINR | grep '+SINR' |awk -F ': ' '{print $2}'"),"%s+","")
+		local CELL_TEMP = luci.sys.exec("uci -q  -P /var/state get cellular.SIM.TEMP | grep '+TEMP' |awk -F ': ' '{print $2}'")
+		local CELL_VER = luci.sys.exec("uci -q get system.@system[0].module_version")
+		local CELL_Name = luci.sys.exec("uci -q get system.@system[0].module_name")
+		local SIM_ARFCN = string.gsub(luci.sys.exec("uci -q  -P /var/state get cellular.SIM.ARFCN | grep '+ARFCN' |awk -F ': ' '{print $2}'"),"%s+","")
+		local SIM_PCI = string.gsub(luci.sys.exec("uci -q  -P /var/state get cellular.SIM.PCI | grep '+PCI' |awk -F ': ' '{print $2}'"),"%s+","")
+		
+		local SIM1_CPIN = string.gsub(luci.sys.exec("uci -q  -P /var/state get cellular.SIM1.CPIN | grep '+CPIN' |awk -F ': ' '{print $2}'"),"%s+","")
+		local SIM1_CSQ = luci.sys.exec("uci -q  -P /var/state get cellular.SIM1.CSQ | grep '+CSQ' |awk -F ': ' '{print $2}'")
+		local SIM1_COPS = string.gsub(luci.sys.exec("uci -q  -P /var/state get cellular.SIM1.COPS | grep '+COPS' |awk -F ': ' '{print $2}'"),"%s+","")
+		local SIM1_CEREG = luci.sys.exec("uci -q  -P /var/state get cellular.SIM1.CEREG | grep '+CEREG' |awk -F ': ' '{print $2}'") 
+		local SIM1_CGREG = luci.sys.exec("uci -q  -P /var/state get cellular.SIM1.CGREG | grep '+CGREG' |awk -F ': ' '{print $2}'")
+		local SIM1_C5GREG = string.gsub(luci.sys.exec("uci -q  -P /var/state get cellular.SIM1.C5GREG | grep '+C5GREG' |awk -F ': ' '{print $2}'"),"%s+","")
+		local SIM1_BAND = string.gsub(luci.sys.exec("uci -q  -P /var/state get cellular.SIM1.BAND |awk '{$1=\"\"}1'"),"%s+","")
+		local SIM1_CPSI = luci.sys.exec("uci -q  -P /var/state get cellular.SIM1.CPSI | grep '+CPSI' |awk -F ': ' '{print $2}'")
+		local SIM1_IMEI = string.gsub(luci.sys.exec("uci -q  -P /var/state get cellular.SIM1.IMEI | grep '+IMEI' |awk -F ': ' '{print $2}'"),"%s+","")
+		local SIM1_IMSI = string.gsub(luci.sys.exec("uci -q  -P /var/state get cellular.SIM1.IMSI | grep '+IMSI' |awk -F ': ' '{print $2}'"),"%s+","")
+		local SIM1_ICCID = string.gsub(luci.sys.exec("uci -q  -P /var/state get cellular.SIM1.CCID | grep '+CCID' |awk -F ': ' '{print $2}'"),"%s+","")
+		local SIM1_RSRP = luci.sys.exec("uci -q  -P /var/state get cellular.SIM1.RSRP | grep '+RSRP' |awk -F ': ' '{print $2}'")
+		local SIM1_RSRQ = luci.sys.exec("uci -q  -P /var/state get cellular.SIM1.RSRQ | grep '+RSRQ' |awk -F ': ' '{print $2}'")
+		local SIM1_RSSI = luci.sys.exec("uci -q  -P /var/state get cellular.SIM1.RSSI | grep '+RSSI' |awk -F ': ' '{print $2}'")
+		local SIM1_SINR = string.gsub(luci.sys.exec("uci -q  -P /var/state get cellular.SIM1.SINR | grep '+SINR' |awk -F ': ' '{print $2}'"),"%s+","")
+		local CELL1_TEMP = luci.sys.exec("uci -q  -P /var/state get cellular.SIM1.TEMP | grep '+TEMP' |awk -F ': ' '{print $2}'")
+		local CELL1_VER = luci.sys.exec("uci -q get system.@system[0].SIM1_version")
+		local CELL1_Name = luci.sys.exec("uci -q get system.@system[0].SIM1_name")
+		local SIM1_ARFCN = luci.sys.exec("uci -q  -P /var/state get cellular.SIM1.ARFCN | grep '+ARFCN' |awk -F ': ' '{print $2}'")
+		local SIM1_PCI = luci.sys.exec("uci -q  -P /var/state get cellular.SIM1.PCI | grep '+PCI' |awk -F ': ' '{print $2}'")
+		
+		local SIM2_CPIN = string.gsub(luci.sys.exec("uci -q  -P /var/state get cellular.SIM2.CPIN | grep '+CPIN' |awk -F ': ' '{print $2}'"),"%s+","")
+		local SIM2_CSQ = luci.sys.exec("uci -q  -P /var/state get cellular.SIM2.CSQ | grep '+CSQ' |awk -F ': ' '{print $2}'")
+		local SIM2_COPS = string.gsub(luci.sys.exec("uci -q  -P /var/state get cellular.SIM2.COPS | grep '+COPS' |awk -F ': ' '{print $2}'"),"%s+","")
+		local SIM2_CEREG = luci.sys.exec("uci -q  -P /var/state get cellular.SIM2.CEREG | grep '+CEREG' |awk -F ': ' '{print $2}'") 
+		local SIM2_CGREG = luci.sys.exec("uci -q  -P /var/state get cellular.SIM2.CGREG | grep '+CGREG' |awk -F ': ' '{print $2}'")
+		local SIM2_C5GREG = string.gsub(luci.sys.exec("uci -q  -P /var/state get cellular.SIM2.C5GREG | grep '+C5GREG' |awk -F ': ' '{print $2}'"),"%s+","")
+		local SIM2_BAND = string.gsub(luci.sys.exec("uci -q  -P /var/state get cellular.SIM2.BAND |awk '{$1=\"\"}1'"),"%s+","")
+		local SIM2_CPSI = luci.sys.exec("uci -q  -P /var/state get cellular.SIM2.CPSI | grep '+CPSI' |awk -F ': ' '{print $2}'")
+		local SIM2_IMEI = string.gsub(luci.sys.exec("uci -q  -P /var/state get cellular.SIM2.IMEI | grep '+IMEI' |awk -F ': ' '{print $2}'"),"%s+","")
+		local SIM2_IMSI = string.gsub(luci.sys.exec("uci -q  -P /var/state get cellular.SIM2.IMSI | grep '+IMSI' |awk -F ': ' '{print $2}'"),"%s+","")
+		local SIM2_ICCID = string.gsub(luci.sys.exec("uci -q  -P /var/state get cellular.SIM2.CCID | grep '+CCID' |awk -F ': ' '{print $2}'"),"%s+","")
+		local SIM2_RSRP = luci.sys.exec("uci -q  -P /var/state get cellular.SIM2.RSRP | grep '+RSRP' |awk -F ': ' '{print $2}'")
+		local SIM2_RSRQ = luci.sys.exec("uci -q  -P /var/state get cellular.SIM2.RSRQ | grep '+RSRQ' |awk -F ': ' '{print $2}'")
+		local SIM2_RSSI = luci.sys.exec("uci -q  -P /var/state get cellular.SIM2.RSSI | grep '+RSSI' |awk -F ': ' '{print $2}'")
+		local SIM2_SINR = string.gsub(luci.sys.exec("uci -q  -P /var/state get cellular.SIM2.SINR | grep '+SINR' |awk -F ': ' '{print $2}'"),"%s+","")
+		local CELL2_TEMP = luci.sys.exec("uci -q  -P /var/state get cellular.SIM2.TEMP | grep '+TEMP' |awk -F ': ' '{print $2}'")
+		local CELL2_VER = luci.sys.exec("uci -q get system.@system[0].SIM2_version")
+		local CELL2_Name = luci.sys.exec("uci -q get system.@system[0].SIM2_name")
+		local SIM2_ARFCN = luci.sys.exec("uci -q  -P /var/state get cellular.SIM2.ARFCN | grep '+ARFCN' |awk -F ': ' '{print $2}'")
+		local SIM2_PCI = luci.sys.exec("uci -q  -P /var/state get cellular.SIM2.PCI | grep '+PCI' |awk -F ': ' '{print $2}'")
+		
+		local SIM3_CPIN = string.gsub(luci.sys.exec("uci -q  -P /var/state get cellular.SIM3.CPIN | grep '+CPIN' |awk -F ': ' '{print $2}'"),"%s+","")
+		local SIM3_CSQ = luci.sys.exec("uci -q  -P /var/state get cellular.SIM3.CSQ | grep '+CSQ' |awk -F ': ' '{print $2}'")
+		local SIM3_COPS = string.gsub(luci.sys.exec("uci -q  -P /var/state get cellular.SIM3.COPS | grep '+COPS' |awk -F ': ' '{print $2}'"),"%s+","")
+		local SIM3_CEREG = luci.sys.exec("uci -q  -P /var/state get cellular.SIM3.CEREG | grep '+CEREG' |awk -F ': ' '{print $2}'") 
+		local SIM3_CGREG = luci.sys.exec("uci -q  -P /var/state get cellular.SIM3.CGREG | grep '+CGREG' |awk -F ': ' '{print $2}'")
+		local SIM3_BAND = string.gsub(luci.sys.exec("uci -q  -P /var/state get cellular.SIM3.BAND |awk '{$1=\"\"}1'"),"%s+","")
+		local SIM3_CPSI = luci.sys.exec("uci -q  -P /var/state get cellular.SIM3.CPSI | grep '+CPSI' |awk -F ': ' '{print $2}'")
+		local SIM3_IMEI = string.gsub(luci.sys.exec("uci -q  -P /var/state get cellular.SIM3.IMEI | grep '+IMEI' |awk -F ': ' '{print $2}'"),"%s+","")
+		local SIM3_IMSI = string.gsub(luci.sys.exec("uci -q  -P /var/state get cellular.SIM3.IMSI | grep '+IMSI' |awk -F ': ' '{print $2}'"),"%s+","")
+		local SIM3_ICCID = string.gsub(luci.sys.exec("uci -q  -P /var/state get cellular.SIM3.CCID | grep '+CCID' |awk -F ': ' '{print $2}'"),"%s+","")
+		local SIM3_RSRP = luci.sys.exec("uci -q  -P /var/state get cellular.SIM3.RSRP | grep '+RSRP' |awk -F ': ' '{print $2}'")
+		local SIM3_RSRQ = luci.sys.exec("uci -q  -P /var/state get cellular.SIM3.RSRQ | grep '+RSRQ' |awk -F ': ' '{print $2}'")
+		local SIM3_RSSI = luci.sys.exec("uci -q  -P /var/state get cellular.SIM3.RSSI | grep '+RSSI' |awk -F ': ' '{print $2}'")
+		local SIM3_SINR = string.gsub(luci.sys.exec("uci -q  -P /var/state get cellular.SIM3.SINR | grep '+SINR' |awk -F ': ' '{print $2}'"),"%s+","")
+		local CELL3_TEMP = luci.sys.exec("uci -q  -P /var/state get cellular.SIM3.TEMP | grep '+TEMP' |awk -F ': ' '{print $2}'")
+		local CELL3_VER = luci.sys.exec("uci -q get system.@system[0].SIM3_version")
+		local CELL3_Name = luci.sys.exec("uci -q get system.@system[0].SIM3_name")
+		local SIM3_ARFCN = luci.sys.exec("uci -q  -P /var/state get cellular.SIM3.ARFCN | grep '+ARFCN' |awk -F ': ' '{print $2}'")
+		local SIM3_PCI = luci.sys.exec("uci -q  -P /var/state get cellular.SIM3.PCI | grep '+PCI' |awk -F ': ' '{print $2}'")
+		
+		local SIM4_CPIN = string.gsub(luci.sys.exec("uci -q  -P /var/state get cellular.SIM4.CPIN | grep '+CPIN' |awk -F ': ' '{print $2}'"),"%s+","")
+		local SIM4_CSQ = luci.sys.exec("uci -q  -P /var/state get cellular.SIM4.CSQ | grep '+CSQ' |awk -F ': ' '{print $2}'")
+		local SIM4_COPS = string.gsub(luci.sys.exec("uci -q  -P /var/state get cellular.SIM4.COPS | grep '+COPS' |awk -F ': ' '{print $2}'"),"%s+","")
+		local SIM4_CEREG = luci.sys.exec("uci -q  -P /var/state get cellular.SIM4.CEREG | grep '+CEREG' |awk -F ': ' '{print $2}'") 
+		local SIM4_CGREG = luci.sys.exec("uci -q  -P /var/state get cellular.SIM4.CGREG | grep '+CGREG' |awk -F ': ' '{print $2}'")
+		local SIM4_BAND = string.gsub(luci.sys.exec("uci -q  -P /var/state get cellular.SIM4.BAND |awk '{$1=\"\"}1'"),"%s+","")
+		local SIM4_CPSI = luci.sys.exec("uci -q  -P /var/state get cellular.SIM4.CPSI | grep '+CPSI' |awk -F ': ' '{print $2}'")
+		local SIM4_IMEI = string.gsub(luci.sys.exec("uci -q  -P /var/state get cellular.SIM4.IMEI | grep '+IMEI' |awk -F ': ' '{print $2}'"),"%s+","")
+		local SIM4_IMSI = string.gsub(luci.sys.exec("uci -q  -P /var/state get cellular.SIM4.IMSI | grep '+IMSI' |awk -F ': ' '{print $2}'"),"%s+","")
+		local SIM4_ICCID = string.gsub(luci.sys.exec("uci -q  -P /var/state get cellular.SIM4.CCID | grep '+CCID' |awk -F ': ' '{print $2}'"),"%s+","")
+		local SIM4_RSRP = luci.sys.exec("uci -q  -P /var/state get cellular.SIM4.RSRP | grep '+RSRP' |awk -F ': ' '{print $2}'")
+		local SIM4_RSRQ = luci.sys.exec("uci -q  -P /var/state get cellular.SIM4.RSRQ | grep '+RSRQ' |awk -F ': ' '{print $2}'")
+		local SIM4_RSSI = luci.sys.exec("uci -q  -P /var/state get cellular.SIM4.RSSI | grep '+RSSI' |awk -F ': ' '{print $2}'")
+		local SIM4_SINR = string.gsub(luci.sys.exec("uci -q  -P /var/state get cellular.SIM4.SINR | grep '+SINR' |awk -F ': ' '{print $2}'"),"%s+","")
+		local CELL4_TEMP = luci.sys.exec("uci -q  -P /var/state get cellular.SIM4.TEMP | grep '+TEMP' |awk -F ': ' '{print $2}'")
+		local CELL4_VER = luci.sys.exec("uci -q get system.@system[0].SIM4_version")
+		local CELL4_Name = luci.sys.exec("uci -q get system.@system[0].SIM4_name")
+		local SIM4_ARFCN = luci.sys.exec("uci -q  -P /var/state get cellular.SIM4.ARFCN | grep '+ARFCN' |awk -F ': ' '{print $2}'")
+		local SIM4_PCI = luci.sys.exec("uci -q  -P /var/state get cellular.SIM4.PCI | grep '+PCI' |awk -F ': ' '{print $2}'")
+		
+		local conn_count = tonumber((
+			luci.sys.exec("wc -l /proc/net/nf_conntrack") or
+			luci.sys.exec("wc -l /proc/net/ip_conntrack") or
+			""):match("%d+")) or 0
+
+		local conn_max = tonumber((
+			luci.sys.exec("sysctl net.nf_conntrack_max") or
+			luci.sys.exec("sysctl net.ipv4.netfilter.ip_conntrack_max") or
+			""):match("%d+")) or 4096
+		
+		local rv = {
+			uptime     = sysinfo.uptime or 0,
+			cpu_temp = cpu_temp or 0,
+			wifi0_temp = wifi0_temp or 0,
+			wifi1_temp = wifi1_temp or 0,
+			sn = sn,
+			localtime  = os.date(),
+			loadavg    = sysinfo.load or { 0, 0, 0 },
+			memory     = meminfo,
+			swap       = swapinfo,
+			connmax    = conn_max,
+			conncount  = conn_count,
+			leases     = stat.dhcp_leases(),
+			leases6    = stat.dhcp6_leases(),
+			wifinets   = stat.wifi_networks(),
+			SIM_CPIN=SIM_CPIN or "" ,
+			SIM_SLOT=SIM_SLOT or "" ,
+			SIM_RSRP=SIM_RSRP,
+			SIM_RSRQ=SIM_RSRQ,
+			SIM_SINR=SIM_SINR,
+			SIM_RSSI=SIM_RSSI,
+			SIM_COPS=SIM_COPS or "",
+			SIM_BAND=SIM_BAND or "",
+			SIM_CPSI=SIM_CPSI or "",
+			SIM_IMEI=SIM_IMEI or "",
+			SIM_IMSI=SIM_IMSI or "",
+			SIM_ICCID=SIM_ICCID or "",
+			CELL_VER=CELL_VER or "",
+			CELL_Name=CELL_Name or "",
+			SIM_CEREG=SIM_CEREG,
+			SIM_CGREG=SIM_CGREG,
+			SIM_C5GREG=SIM_C5GREG,
+			CELL_TEMP=CELL_TEMP,
+			SIM_ARFCN=SIM_ARFCN,
+			SIM_PCI=SIM_PCI,
+			SIM1_CPIN=SIM1_CPIN or "" ,
+			SIM1_SLOT=SIM1_SLOT or "" ,
+			SIM1_RSRP=SIM1_RSRP,
+			SIM1_RSRQ=SIM1_RSRQ,
+			SIM1_RSSI=SIM1_RSSI,
+			SIM1_SINR=SIM1_SINR,
+			SIM1_COPS=SIM1_COPS or "",
+			SIM1_BAND=SIM1_BAND or "",
+			SIM1_CPSI=SIM1_CPSI or "",
+			SIM1_IMEI=SIM1_IMEI or "",
+			SIM1_IMSI=SIM1_IMSI or "",
+			SIM1_ICCID=SIM1_ICCID or "",
+			CELL1_VER=CELL1_VER or "",
+			CELL1_Name=CELL1_Name or "",
+			SIM1_CEREG=SIM1_CEREG,
+			SIM1_CGREG=SIM1_CGREG,
+			SIM1_C5GREG=SIM1_C5GREG,
+			CELL1_TEMP=CELL1_TEMP,
+			SIM1_ARFCN=SIM1_ARFCN,
+			SIM1_PCI=SIM1_PCI,
+			SIM2_CPIN=SIM2_CPIN or "" ,
+			SIM2_SLOT=SIM2_SLOT or "" ,
+			SIM2_RSRP=SIM2_RSRP,
+			SIM2_RSRQ=SIM2_RSRQ,
+			SIM2_RSSI=SIM2_RSSI,
+			SIM2_SINR=SIM2_SINR,
+			SIM2_COPS=SIM2_COPS or "",
+			SIM2_BAND=SIM2_BAND or "",
+			SIM2_CPSI=SIM2_CPSI or "",
+			SIM2_IMEI=SIM2_IMEI or "",
+			SIM2_IMSI=SIM2_IMSI or "",
+			SIM2_ICCID=SIM2_ICCID or "",
+			CELL2_VER=CELL2_VER or "",
+			CELL2_Name=CELL2_Name or "",
+			SIM2_CEREG=SIM2_CEREG,
+			SIM2_CGREG=SIM2_CGREG,
+			SIM2_C5GREG=SIM2_C5GREG,
+			CELL2_TEMP=CELL2_TEMP,
+			SIM2_ARFCN=SIM2_ARFCN,
+			SIM2_PCI=SIM2_PCI,
+			SIM3_CPIN=SIM3_CPIN or "" ,
+			SIM3_SLOT=SIM3_SLOT or "" ,
+			SIM3_RSRP=SIM3_RSRP,
+			SIM3_RSRQ=SIM3_RSRQ,
+			SIM3_RSSI=SIM3_RSSI,
+			SIM3_SINR=SIM3_SINR,
+			SIM3_COPS=SIM3_COPS or "",
+			SIM3_BAND=SIM3_BAND or "",
+			SIM3_CPSI=SIM3_CPSI or "",
+			SIM3_IMEI=SIM3_IMEI or "",
+			SIM3_IMSI=SIM3_IMSI or "",
+			SIM3_ICCID=SIM3_ICCID or "",
+			CELL3_VER=CELL3_VER or "",
+			CELL3_Name=CELL3_Name or "",
+			SIM3_CEREG=SIM3_CEREG,
+			SIM3_CGREG=SIM3_CGREG,
+			SIM3_C5GREG=SIM3_C5GREG,
+			CELL3_TEMP=CELL3_TEMP,
+			SIM3_ARFCN=SIM3_ARFCN,
+			SIM3_PCI=SIM3_PCI,
+			SIM4_CPIN=SIM4_CPIN or "" ,
+			SIM4_SLOT=SIM4_SLOT or "" ,
+			SIM4_RSRP=SIM4_RSRP,
+			SIM4_RSRQ=SIM4_RSRQ,
+			SIM4_RSSI=SIM4_RSSI,
+			SIM4_SINR=SIM4_SINR,
+			SIM4_COPS=SIM4_COPS or "",
+			SIM4_BAND=SIM4_BAND or "",
+			SIM4_CPSI=SIM4_CPSI or "",
+			SIM4_IMEI=SIM4_IMEI or "",
+			SIM4_IMSI=SIM4_IMSI or "",
+			SIM4_ICCID=SIM4_ICCID or "",
+			CELL4_VER=CELL4_VER or "",
+			CELL4_Name=CELL4_Name or "",
+			SIM4_CEREG=SIM4_CEREG,
+			SIM4_CGREG=SIM4_CGREG,
+			SIM4_C5GREG=SIM4_C5GREG,
+			CELL4_TEMP=CELL4_TEMP,
+			SIM4_ARFCN=SIM4_ARFCN,
+			SIM4_PCI=SIM4_PCI
+		}
+
+		if wan then
+			rv.wan = {
+				ipaddr  = wan:ipaddr(),
+				gwaddr  = wan:gwaddr(),
+				netmask = wan:netmask(),
+				dns     = wan:dnsaddrs(),
+				expires = wan:expires(),
+				uptime  = wan:uptime(),
+				proto   = wan:proto(),
+				ifname  = wan:ifname(),
+				link    = wan:adminlink()
+			}
+		end
+
+		if wan6 then
+			rv.wan6 = {
+				ip6addr = wan6:ip6addr(),
+				gw6addr = wan6:gw6addr(),
+				dns     = wan6:dns6addrs(),
+				uptime  = wan6:uptime(),
+				ifname  = wan6:ifname(),
+				link    = wan6:adminlink()
+			}
+		end
+
+		if has_dsl then
+			local dsl_stat = luci.sys.exec("/etc/init.d/dsl_control lucistat")
+			local dsl_func = loadstring(dsl_stat)
+			if dsl_func then
+				rv.dsl = dsl_func()
+			end
+		end
+
+		luci.http.prepare_content("application/json")
+		luci.http.write_json(rv)
+
+		return
+	end
+-%>
+
+<%+header%>
+<style>
+#csq{
+    line-height: 10px;
+	padding: 5px 15px;
+}
+#csq > img{
+	height: 19px;
+    width: 25px;
+}
+
+</style>
+<script type="text/javascript" src="<%=resource%>/cbi.js"></script>
+<script type="text/javascript">//<![CDATA[
+	function progressbar(v, m)
+	{
+		var vn = parseInt(v) || 0;
+		var mn = parseInt(m) || 100;
+		var pc = Math.floor((100 / mn) * vn);
+
+		return String.format(
+			'<div style="width:200px; position:relative; border:1px solid #999999">' +
+				'<div style="background-color:#CCCCCC; width:%d%%; height:15px">' +
+					'<div style="position:absolute; left:0; top:0; text-align:center; width:100%%; color:#000000">' +
+						'<small>%s / %s (%d%%)</small>' +
+					'</div>' +
+				'</div>' +
+			'</div>', pc, v, m, pc
+		);
+	}
+	function analysis_CPIN(cpin)
+	{
+		if(cpin.indexOf("READY") != -1)
+			cpin='<%:SIM READY%>'
+		else if((cpin.indexOf("No") != -1) || (cpin.indexOf("no") != -1))
+			cpin='<%:No card inserted%>'
+		else if(cpin.indexOf("BUSY") != -1)
+			cpin='<%:SIM is busy%>'
+		else if(cpin.indexOf("PIN") != -1)
+			cpin='<%:SIM PIN%>'
+		else
+			cpin=cpin
+		return cpin
+	}
+	function analysis_COPS(cops)
+	{
+		if(cops.indexOf("CHN-UNICOM") != -1 || cops.indexOf("UNICOM") != -1){
+			cops="<%:UNICOM%>"
+		}else if(cops.indexOf("CHINAMOBILE") != -1|| cops.indexOf("CMCC") != -1){
+			cops="<%:CMOBILE%>"
+		}else if(cops.indexOf("CHN-CT") != -1 || cops.indexOf("CT") != -1 || cops.indexOf("CHN-TELECOM") != -1){
+			cops="<%:TELECOM%>"
+		}else{
+			cops=cops;
+		}
+		return cops
+	}
+	function analysis_CPSI(cpsi)
+	{
+		if(cpsi.indexOf("NOSERVICE") != -1){
+			cpsi="<%:NO SERVICE%>"
+		}else{
+			cpsi=cpsi;
+		}
+		return cpsi
+	}
+	
+	function show_SVAL(ID,rsrp,rsrq,rssi,sinr)
+	{
+		//console.log(sinr);
+		var e=document.getElementById(ID)
+		var sval="";
+		if(rsrq){
+			sval=sval+"RSRQ : "+rsrq+" dB ";
+			if(rsrp)
+			{
+				sval=sval+"/ RSRP : "+rsrp+" dBm ";
+				if(sinr)
+				{
+					sval=sval+"/ SINR : "+sinr+" dB ";
+				}
+				if(rssi && rssi != 0)
+				{
+					sval=sval+"/ RSSI : "+rssi+" dBm";
+				}
+			}
+		}
+		else if(rsrp)
+		{
+			sval=sval+"RSRP : "+rsrp+" dBm ";
+			if(sinr)
+			{
+				sval=sval+"/ SINR : "+sinr+" dB ";
+			}
+			if(rssi && rssi != 0)
+			{
+				sval=sval+"/ RSSI : "+rssi+" dBm";
+			}
+		}
+		else if(rssi)
+		{
+			sval=sval+"RSSI : "+rssi+" dBm";
+		}
+		
+		e.innerHTML=sval;
+	}
+	
+	function show_CEREG(ID,cereg,cgreg,c5greg)
+	{
+		var e=document.getElementById(ID)
+		var reg="";
+		if(cereg && cgreg)
+			reg=reg+"GPRS: "+cgreg+" / "+"EPS: "+cereg+" ";
+		if(c5greg)
+			reg=reg+"/ 5GS: "+c5greg+" ";
+		
+		e.innerHTML=reg;
+	}
+	
+	function show_SIM(ID,value)
+	{
+		
+		var cpin,slot,cops,band,cpsi,rsrp,rsrq,rssi,sinr,imei,imsi,ccid,vers,model,cereg,cgreg,c5greg,arfcn,pci;
+		if(ID=="SIM")
+		{
+			cpin=value.SIM_CPIN;
+			slot=value.SIM_SLOT;
+			cops=value.SIM_COPS;
+			band=value.SIM_BAND;
+			cpsi=value.SIM_CPSI;
+			rsrp=value.SIM_RSRP;
+			rsrq=value.SIM_RSRQ;
+			rssi=value.SIM_RSSI;
+			sinr=value.SIM_SINR;
+			imei=value.SIM_IMEI;
+			imsi=value.SIM_IMSI;
+			ccid=value.SIM_ICCID;
+			cereg=value.SIM_CEREG;
+			cgreg=value.SIM_CGREG;
+			c5greg=value.SIM_C5GREG;
+			arfcn=value.SIM_ARFCN;
+			pci=value.SIM_PCI;
+		}
+		else if(ID=="SIM1")
+		{
+			cpin=value.SIM1_CPIN;
+			slot=value.SIM1_SLOT;
+			cops=value.SIM1_COPS;
+			band=value.SIM1_BAND;
+			cpsi=value.SIM1_CPSI;
+			rsrp=value.SIM1_RSRP;
+			rsrq=value.SIM1_RSRQ;
+			rssi=value.SIM1_RSSI;
+			sinr=value.SIM1_SINR;
+			imei=value.SIM1_IMEI;
+			imsi=value.SIM1_IMSI;
+			ccid=value.SIM1_ICCID;
+			cereg=value.SIM1_CEREG;
+			cgreg=value.SIM1_CGREG;
+			c5greg=value.SIM1_C5GREG;
+			arfcn=value.SIM1_ARFCN;
+			pci=value.SIM1_PCI;
+		}
+		else if(ID=="SIM2")
+		{
+			cpin=value.SIM2_CPIN;
+			slot=value.SIM2_SLOT;
+			cops=value.SIM2_COPS;
+			band=value.SIM2_BAND;
+			cpsi=value.SIM2_CPSI;
+			rsrp=value.SIM2_RSRP;
+			rsrq=value.SIM2_RSRQ;
+			rssi=value.SIM2_RSSI;
+			sinr=value.SIM2_SINR;
+			imei=value.SIM2_IMEI;
+			imsi=value.SIM2_IMSI;
+			ccid=value.SIM2_ICCID;
+			cereg=value.SIM2_CEREG;
+			cgreg=value.SIM2_CGREG;
+			c5greg=value.SIM2_C5GREG;
+			arfcn=value.SIM2_ARFCN;
+			pci=value.SIM2_PCI;
+		}
+		else if(ID=="SIM3")
+		{
+			cpin=value.SIM3_CPIN;
+			slot=value.SIM3_SLOT;
+			cops=value.SIM3_COPS;
+			band=value.SIM3_BAND;
+			cpsi=value.SIM3_CPSI;
+			rsrp=value.SIM3_RSRP;
+			rsrq=value.SIM3_RSRQ;
+			rssi=value.SIM3_RSSI;
+			sinr=value.SIM3_SINR;
+			imei=value.SIM3_IMEI;
+			imsi=value.SIM3_IMSI;
+			ccid=value.SIM3_ICCID;
+			cereg=value.SIM3_CEREG;
+			cgreg=value.SIM3_CGREG;
+			c5greg=value.SIM3_C5GREG;
+			arfcn=value.SIM3_ARFCN;
+			pci=value.SIM3_PCI;
+		}
+		else if(ID=="SIM4")
+		{
+			cpin=value.SIM4_CPIN;
+			slot=value.SIM4_SLOT;
+			cops=value.SIM4_COPS;
+			band=value.SIM4_BAND;
+			cpsi=value.SIM4_CPSI;
+			rsrp=value.SIM4_RSRP;
+			rsrq=value.SIM4_RSRQ;
+			rssi=value.SIM4_RSSI;
+			sinr=value.SIM4_SINR;
+			imei=value.SIM4_IMEI;
+			imsi=value.SIM4_IMSI;
+			ccid=value.SIM4_ICCID;
+			cereg=value.SIM4_CEREG;
+			cgreg=value.SIM4_CGREG;
+			c5greg=value.SIM4_C5GREG;
+			arfcn=value.SIM4_ARFCN;
+			pci=value.SIM4_PCI;
+		}
+		//console.log(value);
+		if(cpin)
+			document.getElementById(ID+"_CPIN").innerHTML=analysis_CPIN(cpin);
+		if(cops)
+			document.getElementById(ID+"_COPS").innerHTML=analysis_COPS(cops);
+		show_SVAL(ID+"_SVAL",rsrp,rsrq,rssi,sinr);
+		document.getElementById(ID+"_BAND").innerHTML=band;
+		document.getElementById(ID+"_CPSI").innerHTML=analysis_CPSI(cpsi);
+		if(typeof(Number(imei)) != "string")
+			document.getElementById(ID+"_IMEI").innerHTML=imei;
+		if(typeof(Number(imsi)) != "string")
+			document.getElementById(ID+"_IMSI").innerHTML=imsi;
+		if(ccid)
+			document.getElementById(ID+"_ICCID").innerHTML=ccid;
+		if(slot)
+			document.getElementById("CARD_SLOT").innerHTML="SIM"+slot;
+		show_CEREG(ID+"_CEREG",cereg,cgreg,c5greg);
+		var showARFCN=document.getElementById("show_ARFCN_"+ID)
+		if(arfcn && showARFCN)
+		{
+			if(ID=="SIM")
+			{
+				showARFCN.innerHTML='<td width="33%" ><%:ARFCN%></td><td id="SIM_ARFCN"></td>'
+				document.getElementById("SIM_ARFCN").innerHTML=arfcn
+			}
+			else if(ID=="SIM1")
+			{
+				showARFCN.innerHTML='<td width="33%" ><%:ARFCN%></td><td id="SIM1_ARFCN"></td>'
+				document.getElementById("SIM1_ARFCN").innerHTML=arfcn
+			}
+			else if(ID=="SIM2")
+			{
+				showARFCN.innerHTML='<td width="33%" ><%:ARFCN%></td><td id="SIM2_ARFCN"></td>'
+				document.getElementById("SIM2_ARFCN").innerHTML=arfcn
+			}
+		}
+		var showPCI=document.getElementById("show_PCI_"+ID)
+		if(pci && showPCI)
+		{
+			if(ID=="SIM")
+			{
+				showPCI.innerHTML='<td width="33%" ><%:PCI%></td><td id="SIM_PCI"></td>'
+				document.getElementById("SIM_PCI").innerHTML=pci
+			}
+			else if(ID=="SIM1")
+			{
+				showPCI.innerHTML='<td width="33%" ><%:PCI%></td><td id="SIM1_PCI"></td>'
+				document.getElementById("SIM1_PCI").innerHTML=pci
+			}
+			else if(ID=="SIM2")
+			{
+				showPCI.innerHTML='<td width="33%" ><%:PCI%></td><td id="SIM2_PCI"></td>'
+				document.getElementById("SIM2_PCI").innerHTML=pci
+			}
+		}
+			
+	}
+	var wifidevs = <%=luci.http.write_json(netdevs)%>;
+	var arptable = <%=luci.http.write_json(arpcache)%>;
+
+	XHR.poll(5, '<%=REQUEST_URI%>', { status: 1 },
+		function(x, info)
+		{
+			
+			<% if string.find(has_modem,"ndis") then %>
+				//console.log(info.SIM_CEREG);
+				show_SIM("SIM",info);
+			<% end %>
+			
+			<% if string.find(has_modem,"default") then %>
+				//console.log(info.SIM_CEREG);
+				show_SIM("SIM",info);
+			<% end %>
+			
+			<% if string.find(has_modem1,"ndis") then %>
+				//console.log(info.SIM1_SINR);
+				show_SIM("SIM1",info);
+			<% end %>
+			
+			<% if string.find(has_modem2,"ndis") then %>
+				//console.log(info);
+				show_SIM("SIM2",info);
+			<% end %>
+			
+			var si = document.getElementById('wan4_i');
+			var ss = document.getElementById('wan4_s');
+			var ifc = info.wan;
+			
+			if (ifc && ifc.ifname && ifc.proto != 'none')
+			{
+				var s = String.format(
+					'<strong><%:Address%>: </strong>%s<br />' +
+					'<strong><%:Netmask%>: </strong>%s<br />' +
+					'<strong><%:Gateway%>: </strong>%s<br />',
+					
+						(ifc.ipaddr) ? ifc.ipaddr : '0.0.0.0',
+						(ifc.netmask && ifc.netmask != ifc.ipaddr) ? ifc.netmask : '255.255.255.255',
+						(ifc.gwaddr) ? ifc.gwaddr : '0.0.0.0'
+				);
+
+				for (var i = 0; i < ifc.dns.length; i++)
+				{
+					s += String.format(
+						'<strong><%:DNS%> %d: </strong>%s<br />',
+						i + 1, ifc.dns[i]
+					);
+				}
+
+				if (ifc.expires > -1)
+				{
+					s += String.format(
+						'<strong><%:Expires%>: </strong>%t<br />',
+						ifc.expires
+					);
+				}
+
+				if (ifc.uptime > 0)
+				{
+					s += String.format(
+						'<strong><%:Connected%>: </strong>%t<br />',
+						ifc.uptime
+					);
+				}
+
+				ss.innerHTML = String.format('<small>%s</small>', s);
+				si.innerHTML = String.format(
+					'<img src="<%=resource%>/icons/ethernet.png" />' +
+					'<br /><small><a href="%s" onclick="return false;">%s</a></small>',
+						ifc.link, ifc.ifname
+				);
+			}
+			else
+			{
+				si.innerHTML = '<img src="<%=resource%>/icons/ethernet_disabled.png" /><br /><small>?</small>';
+				ss.innerHTML = '<em><%:Not connected%></em>';
+			}
+
+
+			<% if has_dsl then %>
+				var dsl_i = document.getElementById('dsl_i');
+				var dsl_s = document.getElementById('dsl_s');
+
+				var s = String.format(
+					'<strong><%:Status%>: </strong>%s<br />' +
+					'<strong><%:Line State%>: </strong>%s [0x%x]<br />' +
+					'<strong><%:Line Speed%>: </strong>%s/s / %s/s<br />' +
+					'<strong><%:Line Attenuation%>: </strong>%s dB / %s dB<br />' +
+					'<strong><%:Noise Margin%>: </strong>%s dB / %s dB<br />',
+						info.dsl.line_state, info.dsl.line_state_detail,
+						info.dsl.line_state_num,
+						info.dsl.data_rate_down_s, info.dsl.data_rate_up_s,
+						info.dsl.line_attenuation_down, info.dsl.line_attenuation_up,
+						info.dsl.noise_margin_down, info.dsl.noise_margin_up
+				);
+
+				dsl_s.innerHTML = String.format('<small>%s</small>', s);
+				dsl_i.innerHTML = String.format(
+					'<img src="<%=resource%>/icons/ethernet.png" />' +
+					'<br /><small>xDSL</small>'
+				);
+			<% end %>
+
+			<% if has_dhcp then %>
+			var ls = document.getElementById('lease_status_table');
+			if (ls)
+			{
+				/* clear all rows */
+				while( ls.rows.length > 1 )
+					ls.rows[0].parentNode.deleteRow(1);
+
+				for( var i = 0; i < info.leases.length; i++ )
+				{
+					var timestr;
+
+					if (info.leases[i].expires <= 0)
+						timestr = '<em><%:expired%></em>';
+					else
+						timestr = String.format('%t', info.leases[i].expires);
+
+					var tr = ls.rows[0].parentNode.insertRow(-1);
+						tr.className = 'cbi-section-table-row cbi-rowstyle-' + ((i % 2) + 1);
+
+					tr.insertCell(-1).innerHTML = info.leases[i].hostname ? info.leases[i].hostname : '?';
+					tr.insertCell(-1).innerHTML = info.leases[i].ipaddr;
+					tr.insertCell(-1).innerHTML = info.leases[i].macaddr;
+					tr.insertCell(-1).innerHTML = timestr;
+				}
+
+				if( ls.rows.length == 1 )
+				{
+					var tr = ls.rows[0].parentNode.insertRow(-1);
+						tr.className = 'cbi-section-table-row';
+
+					var td = tr.insertCell(-1);
+						td.colSpan = 4;
+						td.innerHTML = '<em><br /><%:There are no active leases.%></em>';
+				}
+			}
+
+			var ls6 = document.getElementById('lease6_status_table');
+			if (ls6 && info.leases6)
+			{
+				ls6.parentNode.style.display = 'block';
+
+				/* clear all rows */
+				while( ls6.rows.length > 1 )
+					ls6.rows[0].parentNode.deleteRow(1);
+
+				for( var i = 0; i < info.leases6.length; i++ )
+				{
+					var timestr;
+
+					if (info.leases6[i].expires <= 0)
+						timestr = '<em><%:expired%></em>';
+					else
+						timestr = String.format('%t', info.leases6[i].expires);
+
+					var tr = ls6.rows[0].parentNode.insertRow(-1);
+						tr.className = 'cbi-section-table-row cbi-rowstyle-' + ((i % 2) + 1);
+
+					tr.insertCell(-1).innerHTML = info.leases6[i].hostname ? info.leases6[i].hostname : '?';
+					tr.insertCell(-1).innerHTML = info.leases6[i].ip6addr;
+					tr.insertCell(-1).innerHTML = info.leases6[i].duid;
+					tr.insertCell(-1).innerHTML = timestr;
+				}
+
+				if( ls6.rows.length == 1 )
+				{
+					var tr = ls6.rows[0].parentNode.insertRow(-1);
+						tr.className = 'cbi-section-table-row';
+
+					var td = tr.insertCell(-1);
+						td.colSpan = 4;
+						td.innerHTML = '<em><br /><%:There are no active leases.%></em>';
+				}
+			}
+			<% end %>
+
+			<% if has_wifi then %>
+			var assoclist = [ ];
+
+			var ws = document.getElementById('wifi_status_table');
+			if (ws)
+			{
+				var wsbody = ws.rows[0].parentNode;
+				while (ws.rows.length > 0)
+					wsbody.deleteRow(0);
+
+				for (var didx = 0; didx < info.wifinets.length; didx++)
+				{
+					var dev = info.wifinets[didx];
+
+					var tr = wsbody.insertRow(-1);
+					var td;
+
+					td = tr.insertCell(-1);
+					td.width     = "33%";
+					td.innerHTML = dev.name;
+					td.style.verticalAlign = "top";
+
+					td = tr.insertCell(-1);
+
+					var s = '';
+
+					for (var nidx = 0; nidx < dev.networks.length; nidx++)
+					{
+						var net = dev.networks[nidx];
+						//var is_assoc = (net.bssid != '00:00:00:00:00:00' && net.channel && !net.disabled);
+						var is_assoc = (net.bssid != '00:00:00:00:00:00' && !net.disabled);
+
+						var icon;
+						if (!is_assoc)
+							icon = "<%=resource%>/icons/signal-none.png";
+						else if (net.quality == 0)
+							icon = "<%=resource%>/icons/signal-0.png";
+						else if (net.quality < 25)
+							icon = "<%=resource%>/icons/signal-0-25.png";
+						else if (net.quality < 50)
+							icon = "<%=resource%>/icons/signal-25-50.png";
+						else if (net.quality < 75)
+							icon = "<%=resource%>/icons/signal-50-75.png";
+						else
+							icon = "<%=resource%>/icons/signal-75-100.png";
+						
+						if (net.mode == "Master" || is_assoc)
+						{
+							if(net.channel=="0")
+							{
+								if(net.frequency=="2.412")
+									net.channel="1"
+								if(net.frequency=="2.417")
+									net.channel="2"
+								if(net.frequency=="2.422")
+									net.channel="3"
+								if(net.frequency=="2.427")
+									net.channel="4"
+								if(net.frequency=="2.432")
+									net.channel="5"
+								if(net.frequency=="2.437")
+									net.channel="6"
+								if(net.frequency=="2.442")
+									net.channel="7"
+								if(net.frequency=="2.447")
+									net.channel="8"
+								if(net.frequency=="2.452")
+									net.channel="9"
+								if(net.frequency=="2.457")
+									net.channel="10"
+								if(net.frequency=="2.462")
+									net.channel="11"
+								if(net.frequency=="5.180")
+									net.channel="36"
+								if(net.frequency=="5.200")
+									net.channel="40"
+								if(net.frequency=="5.220")
+									net.channel="44"
+								if(net.frequency=="5.240")
+									net.channel="48"
+								if(net.frequency=="5.260")
+									net.channel="52"
+								if(net.frequency=="5.280")
+									net.channel="56"
+								if(net.frequency=="5.300")
+									net.channel="60"
+								if(net.frequency=="5.320")
+									net.channel="64"
+								if(net.frequency=="5.745")
+									net.channel="149"
+								if(net.frequency=="5.765")
+									net.channel="153"
+								if(net.frequency=="5.785")
+									net.channel="157"
+								if(net.frequency=="5.805")
+									net.channel="161"
+								if(net.frequency=="5.825")
+									net.channel="165"
+							}
+							s += String.format(
+								'<table><tr><td style="text-align:center; width:32px; padding:3px">' +
+									'<img src="%s" title="<%:Signal%>: %d dBm / <%:Noise%>: %d dBm" />' +
+									'<br /><small>%d%%</small>' +
+								'</td><td style="text-align:left; padding:3px"><small>' +
+									'<strong><%:SSID%>:</strong> <a href="%s" onclick="return false;">%h</a><br />' +
+									'<strong><%:Mode%>:</strong> %s<br />' +
+									'<strong><%:Channel%>:</strong> %d (%.3f <%:GHz%>)<br />' +
+									'<strong><%:Bitrate%>:</strong> %s <%:GB/s%><br />',
+									icon || "", net.signal || "", net.noise || "",
+									net.quality || "",
+									net.link || "", net.ssid || "",
+									net.mode || "",
+									net.channel || "", net.frequency || "",
+									net.bitrate || '?'
+							);
+						}
+
+						if (is_assoc)
+						{
+							s += String.format(
+								'<strong><%:BSSID%>:</strong> %s<br />' +
+								'<strong><%:Encryption%>:</strong> %s',
+									net.bssid,
+									net.encryption
+							);
+						}
+						else
+						{
+							//s += '<em><%:Wireless is disabled or not associated%></em>';
+						}
+
+						s += '</small></td></tr></table>';
+
+						for (var bssid in net.assoclist)
+						{
+							assoclist.push({
+								bssid:    bssid,
+								signal:   net.assoclist[bssid].signal,
+								noise:    net.assoclist[bssid].noise,
+								rx_rate:  net.assoclist[bssid].rx_rate,
+								rx_mcs:   net.assoclist[bssid].rx_mcs,
+								rx_40mhz: net.assoclist[bssid].rx_40mhz,
+								tx_rate:  net.assoclist[bssid].tx_rate,
+								tx_mcs:   net.assoclist[bssid].tx_mcs,
+								tx_40mhz: net.assoclist[bssid].tx_40mhz,
+								link:     net.link,
+								name:     net.name
+							});
+						}
+					}
+
+					if (!s)
+						s = '<em><%:No information available%></em>';
+
+					td.innerHTML = s;
+				}
+			}
+
+			var ac = document.getElementById('wifi_assoc_table');
+			if (ac)
+			{
+				/* clear all rows */
+				while( ac.rows.length > 1 )
+					ac.rows[0].parentNode.deleteRow(1);
+
+				assoclist.sort(function(a, b) {
+					return (a.name == b.name)
+						? (a.bssid < b.bssid)
+						: (a.name  > b.name )
+					;
+				});
+
+				for( var i = 0; i < assoclist.length; i++ )
+				{
+					var tr = ac.rows[0].parentNode.insertRow(-1);
+						tr.className = 'cbi-section-table-row cbi-rowstyle-' + (1 + (i % 2));
+
+					var icon;
+					var q = (-1 * (assoclist[i].noise - assoclist[i].signal)) / 5;
+					if (q < 1)
+						icon = "<%=resource%>/icons/signal-0.png";
+					else if (q < 2)
+						icon = "<%=resource%>/icons/signal-0-25.png";
+					else if (q < 3)
+						icon = "<%=resource%>/icons/signal-25-50.png";
+					else if (q < 4)
+						icon = "<%=resource%>/icons/signal-50-75.png";
+					else
+						icon = "<%=resource%>/icons/signal-75-100.png";
+
+					tr.insertCell(-1).innerHTML = String.format(
+						'<img src="%s" title="<%:Signal%>: %d <%:dBm%> / <%:Noise%>: %d <%:dBm%>" />',
+						icon, assoclist[i].signal, assoclist[i].noise
+					);
+
+					tr.insertCell(-1).innerHTML = assoclist[i].bssid;
+
+					tr.insertCell(-1).innerHTML = String.format(
+						'<a href="%s" onclick="return false;">%s</a>',
+							assoclist[i].link,
+							'%h'.format(assoclist[i].name).nobr()
+					);
+
+					tr.insertCell(-1).innerHTML = String.format('%d <%:dBm%>', assoclist[i].signal).nobr();
+					tr.insertCell(-1).innerHTML = String.format('%d <%:dBm%>', assoclist[i].noise).nobr();
+
+					tr.insertCell(-1).innerHTML = (assoclist[i].rx_mcs > -1)
+						? String.format('%.1f <%:Mbit/s%>, MCS %d, %d<%:MHz%>', assoclist[i].rx_rate / 1000, assoclist[i].rx_mcs, assoclist[i].rx_40mhz ? 40 : 20).nobr()
+						: String.format('%.1f <%:Mbit/s%>', assoclist[i].rx_rate / 1000).nobr()
+					;
+
+					tr.insertCell(-1).innerHTML = (assoclist[i].tx_mcs > -1)
+						? String.format('%.1f <%:Mbit/s%>, MCS %d, %d<%:MHz%>', assoclist[i].tx_rate / 1000, assoclist[i].tx_mcs, assoclist[i].tx_40mhz ? 40 : 20).nobr()
+						: String.format('%.1f <%:Mbit/s%>', assoclist[i].tx_rate / 1000).nobr()
+					;
+				}
+
+				if (ac.rows.length == 1)
+				{
+					var tr = ac.rows[0].parentNode.insertRow(-1);
+						tr.className = 'cbi-section-table-row';
+
+					var td = tr.insertCell(-1);
+						td.colSpan = 7;
+						td.innerHTML = '<br /><em><%:No information available%></em>';
+				}
+			}
+			<% end %>
+
+			var e;
+
+			if (e = document.getElementById('localtime'))
+				e.innerHTML = info.localtime;
+
+			if (e = document.getElementById('uptime'))
+				e.innerHTML = String.format('%t', info.uptime);
+				//console.log(info.cpu_temp)
+				
+			var cellname = "";
+			if (e = document.getElementById('CELL_Name'))
+			{
+				var cell_head = "";
+				<% if string.find(theme,"slk") then %>
+					cell_head = "SLK";
+				<%elseif string.find(theme,"shenglu") then %>
+					cell_head = "SLTX";
+				<%end%>
+				if(info.CELL_Name)
+					cellname = cellname + cell_head + info.CELL_Name
+				if(info.CELL1_Name)
+					cellname = cellname + "<%:CELL1%>: " + cell_head + info.CELL1_Name + '&#160;&#160;&#160;'
+				if(info.CELL2_Name)
+					cellname = cellname + "<%:CELL2%>: " + cell_head + info.CELL2_Name
+				e.innerHTML = cellname;
+			}
+				
+			var cellver = "";
+			if (e = document.getElementById('CELL_VER'))
+			{	
+				if(info.CELL_VER)
+					cellver = cellver + info.CELL_VER
+				if(info.CELL1_VER)
+					cellver = cellver + "<%:CELL1%>: " + info.CELL1_VER + '&#160;&#160;&#160;'
+				if(info.CELL2_VER)
+					cellver = cellver + "<%:CELL2%>: " + info.CELL2_VER
+				e.innerHTML = cellver;
+			}
+			
+			<%if has_temp then%>
+				var temp;
+				if (e = document.getElementById('temperature'))
+					temp = "CPU: (" + (info.cpu_temp || 0) + "°C)" + '&#160;&#160;&#160;' + "WIFI-2.4G: (" +(info.wifi1_temp || 0) + "°C ) / WIFI-5.8G: (" + (info.wifi0_temp || 0) + "°C )";
+				if(info.CELL_TEMP)
+					temp = temp + '&#160;&#160;&#160;' + "CELL: (" + (info.CELL_TEMP || 0) + "°C)"
+				if(info.CELL1_TEMP)
+					temp = temp + '&#160;&#160;&#160;' + "<%:CELL1%>: (" + (info.CELL1_TEMP || 0) + "°C)"
+				if(info.CELL2_TEMP)
+					temp = temp + '&#160;&#160;&#160;' + "<%:CELL2%>: (" + (info.CELL2_TEMP || 0) + "°C)"
+				e.innerHTML = temp;
+			<%end%>
+			
+			var showSN=document.getElementById("show_SN")
+			//console.log(info.sn)
+			if(info.sn && showSN)
+			{
+				
+				showSN.innerHTML='<td width="33%" ><%:Serial Number%></td><td id="sn"></td>'
+				document.getElementById("sn").innerHTML="5GCPE04B1BD010001"
+				
+			}
+			
+			if (e = document.getElementById('loadavg'))
+				e.innerHTML = String.format(
+					'%.02f, %.02f, %.02f',
+					info.loadavg[0] / 65535.0,
+					info.loadavg[1] / 65535.0,
+					info.loadavg[2] / 65535.0
+				);
+
+			if (e = document.getElementById('memtotal'))
+				e.innerHTML = progressbar(
+					((info.memory.free + info.memory.buffered) / 1024) + " <%:kB%>",
+					(info.memory.total / 1024) + " <%:kB%>"
+				);
+
+			if (e = document.getElementById('memfree'))
+				e.innerHTML = progressbar(
+					(info.memory.free / 1024) + " <%:kB%>",
+					(info.memory.total / 1024) + " <%:kB%>"
+				);
+
+			if (e = document.getElementById('membuff'))
+				e.innerHTML = progressbar(
+					(info.memory.buffered / 1024) + " <%:kB%>",
+					(info.memory.total / 1024) + " <%:kB%>"
+				);
+
+			if (e = document.getElementById('swaptotal'))
+				e.innerHTML = progressbar(
+					(info.swap.free / 1024) + " <%:kB%>",
+					(info.swap.total / 1024) + " <%:kB%>"
+				);
+
+			if (e = document.getElementById('swapfree'))
+				e.innerHTML = progressbar(
+					(info.swap.free / 1024) + " <%:kB%>",
+					(info.swap.total / 1024) + " <%:kB%>"
+				);
+
+			if (e = document.getElementById('conns'))
+				e.innerHTML = progressbar(info.conncount, info.connmax);
+
+		}
+	);
+//]]></script>
+
+<h2><a id="content" name="content"><%:Status%></a></h2>
+<fieldset class="cbi-section">
+	<legend><%:General Info%></legend>
+
+	<table width="100%" cellspacing="10">
+		<% local modem=luci.sys.exec("uci -q get system.@system[0].model")
+			if string.find(modem,"ZX") then%>
+			<%else%>
+			<tr><td width="33%"><%:Model%></td><td><%:AgileNet-5G CPE BS1%></td></tr>
+		<%end%>
+		<tr><td width="33%"><%:Hardware Version%></td><td><%:BS1 v4.0.0%></td></tr>
+		<tr><td width="33%"><%:Firmware Version%></td><td><%:v4.0.0%></td></tr>
+		<tr id="show_SN"></tr>
+		<% if string.find(has_modem,"default") or string.find(has_modem1,"ndis") then %>
+			<tr><td width="33%"><%:Cellular Model%></td><td id="CELL_Name"></td></tr>
+			<tr><td width="33%"><%:Cellular Version%></td><td id="CELL_VER"></td></tr>
+		<% end %>
+		<tr><td width="33%"><%:Local Time%></td><td id="localtime">-</td></tr>
+		<tr><td width="33%"><%:Uptime%></td><td id="uptime">-</td></tr>
+		<% if has_temp then %>
+			<tr><td width="33%"><%:Temperature%></td><td id="temperature">-</td></tr>
+		<% end %>
+	</table>
+</fieldset>
+
+<% if string.find(has_modem,"ndis") then %>
+<fieldset class="cbi-section">
+	<legend><%:Cellular Status%></legend>
+	<!--<fieldset style="width:50%;hight:100%;float:left;">-->
+	<table width="100%" cellspacing="10">	
+		<tr><td width="33%" ><%:SIM CARD%></td><td id="SIM_CPIN"><%=SIM_CPIN%></td></tr>
+		<tr><td width="33%" ><%:COPS%></td><td id="SIM_COPS"></td></tr>
+		<tr><td width="33%" ><%:Cellular Network%></td><td id="SIM_CPSI"></td></tr>
+		<tr><td width="33%" ><%:Frequency Band%></td><td id="SIM_BAND"></td></tr>
+		<tr id="show_ARFCN_SIM"></tr>
+		<tr id="show_PCI_SIM"></tr>
+		<tr><td width="33%" ><%:CEREG%></td><td id="SIM_CEREG"></td></tr>
+		<tr><td width="33%" ><%:Signal Quality%></td><td id="SIM_SVAL"></td></tr>
+		<tr><td width="33%" ><%:Card Slot%></td><td id="CARD_SLOT"></td></tr>
+		<tr><td width="33%" ><%:IMEI%></td><td id="SIM_IMEI"></td></tr>
+		<tr><td width="33%" ><%:IMSI%></td><td id="SIM_IMSI"></td></tr>
+		<tr><td width="33%" ><%:ICCID%></td><td id="SIM_ICCID"></td></tr>
+	</table>
+</fieldset>
+<% end %>
+
+<% if string.find(has_modem,"default") then %>
+<fieldset class="cbi-section">
+	<legend><%:Cellular Status%></legend>
+	<!--<fieldset style="width:50%;hight:100%;float:left;">-->
+	<table width="100%" cellspacing="10">	
+		<tr><td width="33%" ><%:SIM CARD%></td><td id="SIM_CPIN"><%=SIM_CPIN%></td></tr>
+		<tr><td width="33%" ><%:COPS%></td><td id="SIM_COPS"></td></tr>
+		<tr><td width="33%" ><%:Cellular Network%></td><td id="SIM_CPSI"></td></tr>
+		<tr><td width="33%" ><%:Frequency Band%></td><td id="SIM_BAND"></td></tr>
+		<tr id="show_ARFCN_SIM"></tr>
+		<tr id="show_PCI_SIM"></tr>
+		<tr><td width="33%" ><%:CEREG%></td><td id="SIM_CEREG"></td></tr>
+		<tr><td width="33%" ><%:Signal Quality%></td><td id="SIM_SVAL"></td></tr>
+		<tr><td width="33%" ><%:Card Slot%></td><td id="CARD_SLOT"></td></tr>
+		<tr><td width="33%" ><%:IMEI%></td><td id="SIM_IMEI"></td></tr>
+		<tr><td width="33%" ><%:IMSI%></td><td id="SIM_IMSI"></td></tr>
+		<tr><td width="33%" ><%:ICCID%></td><td id="SIM_ICCID"></td></tr>
+	</table>
+</fieldset>
+<% end %>
+
+<% if string.find(has_modem1,"ndis") and string.find(has_modem2,"ndis") then %>
+<fieldset class="cbi-section">
+	<legend><%:Cellular Status%></legend>
+	<fieldset style="width:50%;hight:100%;float:left;">
+	<table width="100%" cellspacing="10">	
+		<tr><td width="33%" ><%:SIM CARD 1%></td><td id="SIM1_CPIN"><%=SIM1_CPIN%></td></tr>
+		<tr><td width="33%" ><%:COPS%></td><td id="SIM1_COPS"></td></tr>
+		<tr><td width="33%" ><%:Cellular Network%></td><td id="SIM1_CPSI"></td></tr>
+		<tr><td width="33%" ><%:Frequency Band%></td><td id="SIM1_BAND"></td></tr>
+		<tr id="show_ARFCN_SIM1"></tr>
+		<tr id="show_PCI_SIM1"></tr>
+		<tr><td width="33%" ><%:CEREG%></td><td id="SIM1_CEREG"></td></tr>
+		<tr><td width="33%" ><%:Signal Quality%></td><td id="SIM1_SVAL"></td></tr>
+		<tr><td width="33%" ><%:IMEI%></td><td id="SIM1_IMEI"></td></tr>
+		<tr><td width="33%" ><%:IMSI%></td><td id="SIM1_IMSI"></td></tr>
+		<tr><td width="33%" ><%:ICCID%></td><td id="SIM1_ICCID"></td></tr>
+	</table>
+	</fieldset>
+	
+	<fieldset style="width:50%;hight:100%;float:right;">
+	<table width="100%" cellspacing="10">	
+		<tr><td width="33%" ><%:SIM CARD 2%></td><td id="SIM2_CPIN"><%=SIM2_CPIN%></td></tr>
+		<tr><td width="33%" ><%:COPS%></td><td id="SIM2_COPS"></td></tr>
+		<tr><td width="33%" ><%:Cellular Network%></td><td id="SIM2_CPSI"></td></tr>
+		<tr><td width="33%" ><%:Frequency Band%></td><td id="SIM2_BAND"></td></tr>
+		<tr id="show_ARFCN_SIM2"></tr>
+		<tr id="show_PCI_SIM2"></tr>
+		<tr><td width="33%" ><%:CEREG%></td><td id="SIM2_CEREG"></td></tr>
+		<tr><td width="33%" ><%:Signal Quality%></td><td id="SIM2_SVAL"></td></tr>
+		<tr><td width="33%" ><%:IMEI%></td><td id="SIM2_IMEI"></td></tr>
+		<tr><td width="33%" ><%:IMSI%></td><td id="SIM2_IMSI"></td></tr>
+		<tr><td width="33%" ><%:ICCID%></td><td id="SIM2_ICCID"></td></tr>
+	</table>
+	</fieldset>
+</fieldset>
+<% end %>
+
+<% if swapinfo.total > 0 then %>
+<fieldset class="cbi-section">
+	<legend><%:Swap%></legend>
+
+	<table width="100%" cellspacing="10">
+		<tr><td width="33%"><%:Total Available%></td><td id="swaptotal">-</td></tr>
+		<tr><td width="33%"><%:Free%></td><td id="swapfree">-</td></tr>
+	</table>
+</fieldset>
+<% end %>
+
+<fieldset class="cbi-section">
+	<legend><%:Network%></legend>
+
+	<table width="100%" cellspacing="10">
+		<tr><td width="33%" style="vertical-align:top"><%:IPv4 WAN Status%></td><td>
+			<table><tr>
+				<td id="wan4_i" style="width:16px; text-align:center; padding:3px"><img src="<%=resource%>/icons/ethernet_disabled.png" /><br /><small>?</small></td>
+				<td id="wan4_s" style="vertical-align:middle; padding: 3px"><em><%:Collecting data...%></em></td>
+			</tr></table>
+		</td></tr>
+
+		<tr><td width="33%"><%:Active Connections%></td><td id="conns">-</td></tr>
+	</table>
+</fieldset>
+
+<% if has_dhcp then %>
+<fieldset class="cbi-section">
+	<legend><%:DHCP Leases%></legend>
+
+	<table class="cbi-section-table" id="lease_status_table">
+		<tr class="cbi-section-table-titles">
+			<th class="cbi-section-table-cell"><%:Hostname%></th>
+			<th class="cbi-section-table-cell"><%:IPv4-Address%></th>
+			<th class="cbi-section-table-cell"><%:MAC-Address%></th>
+			<th class="cbi-section-table-cell"><%:Leasetime remaining%></th>
+		</tr>
+		<tr class="cbi-section-table-row">
+			<td colspan="4"><em><br /><%:Collecting data...%></em></td>
+		</tr>
+	</table>
+</fieldset>
+
+
+<% end %>
+
+<% if has_dsl then %>
+<fieldset class="cbi-section">
+       <legend><%:xDSL%></legend>
+       <table width="100%" cellspacing="10">
+               <tr><td width="33%" style="vertical-align:top"><%:xDSL Status%></td><td>
+                       <table><tr>
+                               <td id="dsl_i" style="width:16px; text-align:center; padding:3px"><img src="<%=resource%>/icons/ethernet_disabled.png" /><br /><small>?</small></td>
+                               <td id="dsl_s" style="vertical-align:middle; padding: 3px"><em><%:Collecting data...%></em></td>
+                       </tr></table>
+               </td></tr>
+       </table>
+</fieldset>
+<% end %>
+
+<% if has_wifi then %>
+<fieldset class="cbi-section">
+	<legend><%:Wireless%></legend>
+
+	<table id="wifi_status_table" width="100%" cellspacing="10">
+		<tr><td><em><%:Collecting data...%></em></td></tr>
+	</table>
+</fieldset>
+
+<fieldset class="cbi-section">
+	<legend><%:Associated Stations%></legend>
+
+	<table class="cbi-section-table" id="wifi_assoc_table">
+		<tr class="cbi-section-table-titles">
+			<th class="cbi-section-table-cell">&#160;</th>
+			<th class="cbi-section-table-cell"><%:MAC-Address%></th>
+			<th class="cbi-section-table-cell"><%:Network%></th>
+			<th class="cbi-section-table-cell"><%:Signal%></th>
+			<th class="cbi-section-table-cell"><%:Noise%></th>
+			<th class="cbi-section-table-cell"><%:RX Rate%></th>
+			<th class="cbi-section-table-cell"><%:TX Rate%></th>
+		</tr>
+		<tr class="cbi-section-table-row">
+			<td colspan="7"><em><br /><%:Collecting data...%></em></td>
+		</tr>
+	</table>
+</fieldset>
+<% end %>
+
+
+<%+footer%>

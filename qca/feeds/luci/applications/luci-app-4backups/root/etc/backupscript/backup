@@ -1,0 +1,452 @@
+#!/bin/sh
+#
+#Network Backup script
+#Software version V1.0.3
+#
+
+en=1 #调试开关：0关闭，1打开 ，2输出到文件
+
+pings=0 #网络状态
+outfile="/tmp/log/backuplog"    #输出文件
+Debug()
+{
+	tim=$(date "+%Y-%m-%d %H:%M:%S")        #获取系统时间
+	if [ $en == 1 ]; then
+		echo $tim $1                                    #打印输出
+	elif [ $en == 2 ]; then
+		echo $tim $1 >> $outfile                #输出到文件
+	fi
+}
+
+get_state() #获取线路信息
+{
+	link1=$(uci -q get backup.@backup[0].link1) #获取路线1
+	link2=$(uci -q get backup.@backup[0].link2) #获取路线2
+	link3=$(uci -q get backup.@backup[0].link3) #获取路线3
+	link4=$(uci -q get backup.@backup[0].link4) #获取路线4
+
+	if [ -n "$link1" ];then
+		iface_link1=$(uci -q get network.$link1.ifname)
+	fi
+	if [ -n "$link2" ];then
+		iface_link2=$(uci -q get network.$link2.ifname)
+	fi
+	if [ -n "$link3" ];then
+		iface_link3=$(uci -q get network.$link3.ifname)
+	fi
+	if [ -n "$link4" ];then
+		iface_link4=$(uci -q get network.$link4.ifname)
+	fi
+	backmode=$(uci -q get backup.@backup[0].mode)
+	Debug "////----------------------------/////"
+	Debug "Link1:$link1 Ifname:$iface_link1"
+	Debug "Link2:$link2 Ifname:$iface_link2"
+	Debug "Link3:$link3 Ifname:$iface_link3"
+	Debug "Link4:$link4 Ifname:$iface_link4"
+	Debug "Mode:$backmode"
+	Debug "////----------------------------/////"
+}
+
+IP=$(uci -q get backup.@backup[0].ipaddress)
+Debug "$IP"
+
+ping_status() #检测当前网络状态
+{
+    ping_link1="failure"
+    ping_link2="failure"
+    ping_link3="failure"
+    ping_link4="failure"
+    if [ -n "$link1" ];then
+		for var in 1 2 3; do
+			ping -c 1 -W 1 -I $iface_link1 $IP > /dev/null 2>&1
+			if [ $? -eq 0 ]; then #检查当前网络状态
+				Debug "$link1 ping $IP is successful."
+					delay=$(ping -c 3 $IP -I $iface_link1 | grep avg | awk -F '/' '{print$4}' | awk -F '.' '{print$1}')
+					if [ $delay -ge 330 ];then
+						ping_link1="failure"
+					else
+						ping_link1="success"
+					fi
+					break
+			else
+				if [ $var -eq 3 ]; then
+					Debug "$link1 ping $IP is failure."
+					ping_link1="failure"
+				fi
+			fi
+		done
+    fi
+    if [ -n "$link2" ];then
+        for var in 1 2 3; do
+            ping -c 1 -W 1 -I $iface_link2 $IP > /dev/null 2>&1
+			if [ $? -eq 0 ]; then #检查当前网络状态
+				Debug "$link2 ping $IP is successful."
+                delay=$(ping -c 3 $IP -I $iface_link2 | grep avg | awk -F '/' '{print$4}' | awk -F '.' '{print$1}')
+                if [ $delay -ge 330 ];then
+                    ping_link2="failure"
+                else
+                    ping_link2="success"
+                fi
+                break
+        else
+            if [ $var -eq 3 ]; then
+                Debug "$link2 ping $IP is failure."
+                ping_link2="failure"
+            fi
+        fi
+		done
+    fi
+    if [ -n "$link3" ];then
+        for var in 1 2 3; do
+            ping -c 1 -W 1 -I $iface_link3 $IP > /dev/null 2>&1
+			if [ $? -eq 0 ]; then #检查当前网络状态
+				Debug "$link3 ping $IP is successful."
+				delay=$(ping -c 3 $IP -I $iface_link3 | grep avg | awk -F '/' '{print$4}' | awk -F '.' '{print$1}')
+                if [ $delay -ge 330 ];then
+					ping_link3="failure"
+                else
+					ping_link3="success"
+                fi
+				break
+			else
+				if [ $var -eq 3 ]; then
+					Debug "$link3 ping $IP is failure."
+					ping_link3="failure"
+				fi
+            fi
+		done
+    fi
+    if [ -n "$link4" ];then
+        for var in 1 2 3; do
+			ping -c 1 -W 1 -I $iface_link4 $IP > /dev/null 2>&1
+			if [ $? -eq 0 ]; then #检查当前网络状态
+				Debug "$link4 ping $IP is successful."
+				delay=$(ping -c 3 $IP -I $iface_link4 | grep avg | awk -F '/' '{print$4}' | awk -F '.' '{print$1}')
+				if [ $delay -ge 330 ];then
+					ping_link4="failure"
+                else
+                    ping_link4="success"
+                fi
+                break
+			else
+				if [ $var -eq 3 ]; then
+					Debug "$link4 ping $IP is failure."
+					ping_link4="failure"
+				fi
+			fi
+		done
+    fi
+}
+
+get_metric()
+{
+
+    if [ -n "$link1" ];then
+		metric_link1=$(uci -q get network.$link1.metric)
+	fi
+
+	if [ -n "$link2" ];then
+		metric_link2=$(uci -q get network.$link2.metric)
+	fi
+
+	if [ -n "$link3" ];then
+		metric_link3=$(uci -q get network.$link3.metric)
+	fi
+
+	if [ -n "$link4" ];then
+		metric_link4=$(uci -q get network.$link4.metric)
+	fi
+	if [ -n "$link1" ] && [ -z "$metric_link1" ];then
+		metric_link1=10
+	fi
+	if [ -n "$link2" ] && [ -z "$metric_link2" ];then
+		metric_link2=20
+	fi
+	if [ -n "$link3" ] && [ -z "$metric_link3" ];then
+		metric_link3=30
+	fi
+	if [ -n "$link4" ] && [ -z "$metric_link4" ];then
+		metric_link4=40
+	fi
+	if [ -n "$link1" ] && [ -n "$link2" ];then
+		metric_previous=$(( metric_link1 < metric_link2 ? metric_link1 : metric_link2 ))
+	fi
+	if [ -n "$link3" ];then
+		metric_previous=$(( metric_previous < metric_link3 ? metric_previous : metric_link3 ))
+	fi
+	if [ -n "$link4" ];then
+		metric_previous=$(( metric_previous < metric_link4 ? metric_previous : metric_link4 ))
+	fi
+	if [ -n "$link4" ];then
+		[ $metric_previous -eq $metric_link4 ] && iface_previous=$iface_link4
+	fi
+	if [ -n "$link3" ];then
+		[ $metric_previous -eq $metric_link3 ] && iface_previous=$iface_link3
+	fi
+	if [ -n "$link2" ];then
+		[ $metric_previous -eq $metric_link2 ] && iface_previous=$iface_link2
+	fi
+	[ $metric_previous -eq $metric_link1 ] && iface_previous=$iface_link1
+	Debug "Previous ifname:$iface_previous $iface_link4: $metric_link4 $iface_link3: $metric_link3 $iface_link2: $metric_link2 $iface_link1: $metric_link1"
+}
+
+set_metrics() #设置跃点数
+{
+    if [ -n "$1" ];then
+		Debug "switch to $1"
+		nextchain=$1
+	fi
+	if [ $nextchain == "$link1" ];then
+		if uci -q get network.$link1 > /dev/null; then
+			uci set network.$link1.metric=10
+			if [ -n "$(echo $link1 | grep "SIM")" ];then
+				uci set modem.$link1.metric=10
+			elif [ -n "$(echo $link1 | grep "wific")" ];then
+				uci set wificonfig.$link1.metric=10
+			fi
+		fi
+
+		if uci -q get network.$link2 > /dev/null; then
+			uci set network.$link2.metric=20
+			if [ -n "$(echo $link2 | grep "SIM")" ];then
+				uci set modem.$link2.metric=20
+			elif [ -n "$(echo $link2 | grep "wific")" ];then
+				uci set wificonfig.$link2.metric=20
+			fi
+		fi
+
+		if uci -q get network.$link3 > /dev/null; then
+			uci set network.$link3.metric=30
+			if [ -n "$(echo $link3 | grep "SIM")" ];then
+				uci set modem.$link3.metric=30
+			elif [ -n "$(echo $link3 | grep "wific")" ];then
+				uci set wificonfig.$link3.metric=30
+			fi
+		fi
+
+		if uci -q get network.$link4 > /dev/null; then
+			uci set network.$link4.metric=40
+			if [ -n "$(echo $link4 | grep "SIM")" ];then
+				uci set modem.$link4.metric=40
+			elif [ -n "$(echo $link4 | grep "wific")" ];then
+				uci set wificonfig.$link4.metric=40
+			fi
+		fi
+
+	elif [ $nextchain == "$link2" ];then
+		if uci -q get network.$link2 > /dev/null; then
+			uci set network.$link2.metric=10
+			if [ -n "$(echo $link2 | grep "SIM")" ];then
+				uci set modem.$link2.metric=10
+			elif [ -n "$(echo $link2 | grep "wific")" ];then
+				uci set wificonfig.$link2.metric=10
+			fi
+		fi
+
+		if uci -q get network.$link1 > /dev/null; then
+			uci set network.$link1.metric=20
+			if [ -n "$(echo $link1 | grep "SIM")" ];then
+				uci set modem.$link1.metric=20
+			elif [ -n "$(echo $link1 | grep "wific")" ];then
+				uci set wificonfig.$link1.metric=20
+			fi
+		fi
+
+		if uci -q get network.$link3 > /dev/null; then
+			uci set network.$link3.metric=30
+			if [ -n "$(echo $link3 | grep "SIM")" ];then
+				uci set modem.$link3.metric=30
+			elif [ -n "$(echo $link3 | grep "wific")" ];then
+				uci set wificonfig.$link3.metric=30
+			fi
+		fi
+
+		if uci -q get network.$link4 > /dev/null; then
+			uci set network.$link4.metric=40
+			if [ -n "$(echo $link4 | grep "SIM")" ];then
+				uci set modem.$link4.metric=40
+			elif [ -n "$(echo $link4 | grep "wific")" ];then
+				uci set wificonfig.$link4.metric=40
+			fi
+		fi
+
+    elif [ $nextchain == "$link3" ];then
+		if uci -q get network.$link3 > /dev/null; then
+			uci set network.$link3.metric=10
+			if [ -n "$(echo $link3 | grep "SIM")" ];then
+				uci set modem.$link3.metric=10
+			elif [ -n "$(echo $link3 | grep "wific")" ];then
+				uci set wificonfig.$link3.metric=10
+			fi
+		fi
+
+		if uci -q get network.$link2 > /dev/null; then
+			uci set network.$link2.metric=20
+			if [ -n "$(echo $link2 | grep "SIM")" ];then
+				uci set modem.$link2.metric=20
+			elif [ -n "$(echo $link2 | grep "wific")" ];then
+				uci set wificonfig.$link2.metric=20
+			fi
+		fi
+
+		if uci -q get network.$link1 > /dev/null; then
+			uci set network.$link1.metric=30
+			if [ -n "$(echo $link1 | grep "SIM")" ];then
+				uci set modem.$link1.metric=30
+			elif [ -n "$(echo $link1 | grep "wific")" ];then
+				uci set wificonfig.$link1.metric=30
+			fi
+		fi
+
+		if uci -q get network.$link4 > /dev/null; then
+			uci set network.$link4.metric=40
+			if [ -n "$(echo $link4 | grep "SIM")" ];then
+				uci set modem.$link4.metric=40
+			elif [ -n "$(echo $link4 | grep "wific")" ];then
+				uci set wificonfig.$link4.metric=40
+			fi
+		fi
+
+    elif [ $nextchain == "$link4" ];then
+		if uci -q get network.$link4 > /dev/null; then
+			uci set network.$link4.metric=10
+			if [ -n "$(echo $link4 | grep "SIM")" ];then
+				uci set modem.$link4.metric=10
+			elif [ -n "$(echo $link4 | grep "wific")" ];then
+				uci set wificonfig.$link4.metric=10
+			fi
+		fi
+
+		if uci -q get network.$link2 > /dev/null; then
+			uci set network.$link2.metric=20
+			if [ -n "$(echo $link2 | grep "SIM")" ];then
+				uci set modem.$link2.metric=20
+			elif [ -n "$(echo $link2 | grep "wific")" ];then
+				uci set wificonfig.$link2.metric=20
+			fi
+		fi
+
+		if uci -q get network.$link3 > /dev/null; then
+			uci set network.$link3.metric=30
+			if [ -n "$(echo $link3 | grep "SIM")" ];then
+				uci set modem.$link3.metric=30
+			elif [ -n "$(echo $link3 | grep "wific")" ];then
+				uci set wificonfig.$link3.metric=30
+			fi
+		fi
+
+		if uci -q get network.$link1 > /dev/null; then
+			uci set network.$link1.metric=40
+			if [ -n "$(echo $link1 | grep "SIM")" ];then
+				uci set modem.$link1.metric=40
+			elif [ -n "$(echo $link1 | grep "wific")" ];then
+				uci set wificonfig.$link1.metric=40
+			fi
+		fi
+    fi
+
+    uci commit
+	ifup $link1
+	sleep 5s
+}
+
+#杀死进程
+kill_exe()
+{
+    if [ $( pgrep -f $1 | wc -l ) -ne 0 ];then
+		kk=$(pgrep -f $1)
+		kill -9 $kk
+	fi
+}
+
+start_time=$(date +%s)
+get_state
+while true
+do
+    if [ $(uci -q get backup.@backup[0].enable) == "1" ];then
+		#检查网络状态
+		get_metric
+		ping_status
+		#网络状态异常时修改网络跃点
+		if [ "$iface_previous" == "$iface_link1" ] && [ "$ping_link1" == "failure" ];then
+			Debug "previous:$iface_link1 failure"
+			if [ "$ping_link2" == "success" ];then
+				Debug "set link2"
+				set_metrics "$link2"
+			elif [ "$ping_link3" == "success" ];then
+				Debug "set link3"
+				set_metrics "$link3"
+            elif [ "$ping_link4" == "success" ];then
+                Debug "set link4"
+                set_metrics "$link4"
+            fi
+        elif [ "$iface_previous" == "$iface_link2" ] && [ "$ping_link2" == "failure" ];then
+			Debug "previous:$iface_link2 failure"
+			if [ "$ping_link1" == "success" ];then
+				Debug "set link1"
+				set_metrics "$link1"
+			elif [ "$ping_link3" == "success" ];then
+				Debug "set link3"
+				set_metrics "$link3"
+			elif [ "$ping_link4" == "success" ];then
+				Debug "set link4"
+				set_metrics "$link4"
+			fi
+		elif [ "$iface_previous" == "$iface_link3" ] && [ "$ping_link3" == "failure" ];then
+			Debug "previous:$iface_link3 failure"
+			if [ "$ping_link1" == "success" ];then
+				Debug "set link1"
+				set_metrics "$link1"
+			elif [ "$ping_link2" == "success" ];then
+				Debug "set link2"
+				set_metrics "$link2"
+			elif [ "$ping_link4" == "success" ];then
+				Debug "set link4"
+				set_metrics "$link4"
+			fi
+		elif [ "$iface_previous" == "$iface_link4" ] && [ "$ping_link4" == "failure" ];then
+			Debug "previous:$iface_link4 failure"
+			if [ "$ping_link1" == "success" ];then
+				Debug "set link1"
+				set_metrics "$link1"
+			elif [ "$ping_link2" == "success" ];then
+				Debug "set link2"
+				set_metrics "$link2"
+			elif [ "$ping_link3" == "success" ];then
+				Debug "set link3"
+				set_metrics "$link3"
+			fi
+		fi
+		if [ "$backmode" == "cold" ];then
+			end_time=$(date +%s)
+			diff_time=$((end_time-start_time))
+			Debug "$diff_time"
+			if [ $diff_time -gt 30 ];then
+				get_metric
+				if [ "$ping_link1" == "success" ];then
+					if [ "$iface_previous" != "$iface_link1" ];then
+						Debug "link1:$iface_link1 is OK, recovering"
+						set_metrics "$link1"
+					fi
+				elif [ "$ping_link2" == "success" ];then
+					if [ "$iface_previous" != "$iface_link2" ];then
+						Debug "link2:$iface_link2 is OK, recovering"
+						set_metrics "$link1"
+					fi
+				elif [ "$ping_link3" == "success" ];then
+					if [ "$iface_previous" != "$iface_link3" ];then
+						Debug "link3:$iface_link3 is OK, recovering"
+						set_metrics "$link3"
+					fi
+				fi
+					start_time=$(date +%s)
+			fi
+		else
+			sleep 5s
+		fi
+	else
+		break
+	fi
+
+done
+

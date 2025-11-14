@@ -1,0 +1,5 @@
+#!/bin/sh
+uci set uhttpd.main.interpreter='.php=/usr/bin/php-cgi'
+uci commit uhttpd
+
+[ -s "/etc/openvpn/passwd" ] || /etc/init.d/openvpn disable

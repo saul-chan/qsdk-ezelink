@@ -1,0 +1,2 @@
+1. GPS_FIX <- h_accuracy,v_accuracy etc: reduce data size
+2. 

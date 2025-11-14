@@ -1,0 +1,21 @@
+#!/bin/sh /etc/rc.common
+# Copyright (C) 2014 OpenWrt.org
+
+START=50
+STOP=90
+
+start()
+{	
+	name=$(uci -q get network.wan.name)
+	[ -z "$name" ] && name=$(uci -q get network.wan.ifname)
+	neg=$(uci -q get network.wan.negotiation)
+	if [ -z "$neg" ] || [ $neg -eq 0 ];then
+		speed=$(uci -q get network.wan.speed)
+		duplex=$(uci -q get network.wan.duplex)
+		ethtool -s $name speed $speed duplex $duplex autoneg off
+	else
+		ethtool -s $name autoneg on
+	fi
+	
+}
+

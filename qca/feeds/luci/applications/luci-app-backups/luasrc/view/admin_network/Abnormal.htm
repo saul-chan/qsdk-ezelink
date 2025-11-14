@@ -1,0 +1,198 @@
+<%+cbi/valueheader%>
+
+
+<div class="testswitch" >
+	<input class="cbi-input-checkbox" onclick="cbi_d_update(this.id)" onchange="cbi_d_update(this.id)" type="checkbox"<%=
+		attr("id", cbid) .. attr("name", cbid) .. attr("value", self.enabled or 1) ..
+		ifattr((self:cfgvalue(section) or self.default) ~= self.enabled, "checked", true)
+	%>/>
+
+			<label class="testswitch-label" for="<%=cbid%>" >
+				<span class="testswitch-inner" data-on="ON" data-off="OFF" ></span>
+				<span class="testswitch-switch" ></span>
+			</label>
+</div>
+
+<script type="text/javascript" src="<%=resource%>/cbi.js"></script>
+<script type="text/javascript">//<![CDATA[
+<%if luci.sys.exec("uci get backup.@backup[0].Abnormal") then%>
+
+<%end%>
+var luciLocation = <%= luci.http.write_json(luci.dispatcher.context.path) %>;
+if(luciLocation[2] == "backups"){
+
+
+}
+function clickswitch(e){
+	console.log(document.getElementById("onoffswitch").checked)
+}
+function msgBackup(then,parentNodes){
+	if(parentNodes.search("MainChain")!=-1){
+		alert("MainChain")
+	}else if(parentNodes.search("Recovery")!=-1){
+		alert("Recovery")
+	}else if(parentNodes.search("mode")!=-1){
+		alert("mode")
+	}
+}
+//]]></script>
+<style>
+.msghesd1{
+	height:30px;
+	color:red;
+	line-height:30px;
+	margin-left:10px;
+	float:left;
+}
+.msghesd2{
+	height:30px;
+	color:red;
+	line-height:30px;
+	margin-right:10px;
+	float:right;
+}
+#MsgHeader{
+	border-radius: 8px 8px 0 0;
+	background-color:white;
+}
+.dislong{
+     width:40em;
+     height:30em;
+     background:transparent;
+     background:rgba(0,0,0,0.5);
+     border-radius:8px;
+     position: fixed;
+     margin:auto;left:0; right:0; top:0; bottom:0;
+     z-index: 1;
+	 display: none;
+}
+label{
+	padding: 0 0;
+}
+.testswitch {
+    position: relative;
+    float: left; 
+    width: 90px;
+    margin: 0;
+    -webkit-user-select:none; 
+    -moz-user-select:none; 
+    -ms-user-select: none;
+}
+ 
+.cbi-input-checkbox:nth-child(1) {
+    display: none;
+}
+ 
+.testswitch-label {
+    display: block; 
+    overflow: hidden; 
+    cursor: pointer;
+    border: 2px solid #999999; 
+    border-radius: 20px;
+}
+ 
+.testswitch-inner {
+    display: block; 
+    width: 200%; 
+    margin-left: -100%;
+    transition: margin 0.3s ease-in 0s;
+}
+ 
+.testswitch-inner::before, .testswitch-inner::after {
+    display: block; 
+    float: right; 
+    width: 50%; 
+    height: 30px; 
+    padding: 0; 
+    line-height: 30px;
+    font-size: 14px; 
+    color: white; 
+    font-family: 
+    Trebuchet, Arial, sans-serif; 
+    font-weight: bold;
+    box-sizing: border-box;
+}
+ 
+.testswitch-inner::after {
+    content: attr(data-on);
+    padding-left: 10px;
+    background-color: #00e500; 
+    color: #FFFFFF;
+}
+ 
+.testswitch-inner::before {
+    content: attr(data-off);
+    padding-right: 10px;
+    background-color: #EEEEEE; 
+    color: #999999;
+    text-align: right;
+}
+ 
+.testswitch-switch {
+    position: absolute; 
+    display: block; 
+    width: 22px;
+    height: 22px;
+    margin: 4px;
+    background: #FFFFFF;
+    top: 2px; 
+    bottom: 0;
+    right: 56px;
+    border: 2px solid #999999; 
+    border-radius: 20px;
+    transition: all 0.3s ease-in 0s;
+}
+ 
+.cbi-input-checkbox:nth-child(1):checked + .testswitch-label .testswitch-inner {
+    margin-left: 0;
+}
+ 
+.cbi-input-checkbox:nth-child(1):checked + .testswitch-label .testswitch-switch {
+    right: 0px; 
+}
+		
+</style>
+
+<%+cbi/valuefooter%>
+<script type="text/javascript">//<![CDATA[
+function isIE() { //ie?
+	if(!!window.ActiveXObject || "ActiveXObject" in window  ){
+		return true;
+	}else if(navigator.userAgent.indexOf("Edge") > -1){
+		return false;
+	}
+	else{
+		return false;}
+ }
+
+var luciLocation = <%= luci.http.write_json(luci.dispatcher.context.path) %>;
+if(luciLocation[2] == "backups"){
+	var cbiValue=document.getElementsByClassName("cbi-value-field")
+	for(var i=0;i<cbiValue.length;i++){
+		let iscbiValue=cbiValue[i].parentNode.getAttribute("id")
+		//console.log(cbiValue[i].parentNode.getAttribute("id").search("MainChain")!=-1)
+		if(iscbiValue.search("MainChain")!=-1 || iscbiValue.search("Recovery")!=-1 || iscbiValue.search("mode")!=-1){
+			//var _lastA = document.createElement('img');
+			//_lastA.src="/luci-static/resources/cbi/Ask.png"
+			//_lastA.setAttribute("onclick","msgBackup(this,cbiValue["+i+"].parentNode.getAttribute('id'))")
+			//cbiValue[i].children[0].parentNode.appendChild(_lastA)
+		}
+		
+		if(iscbiValue.search("Abnormal")!=-1){
+			if (isIE()){
+				let _lastA = document.createElement('br');
+				document.getElementsByClassName("cbi-value-description")[i-2].parentElement.insertBefore(_lastA,document.getElementsByClassName("cbi-value-description")[i-2])
+			}else{
+				document.getElementsByClassName("cbi-value-description")[i-2].style="float:right";
+			}
+		}
+	}
+}
+//]]></script>
+<style>
+.backupC{
+
+position: fixed;
+
+}
+</style>

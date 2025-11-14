@@ -1,0 +1,23 @@
+
+config license 'licence'
+	option registered '0'
+	option updateInterval '30'
+	option intervalCountDown '30'
+	option licenseNumber ''
+	option doUpdate '0'
+	option deployKey '970fc3ba-f142-4936-8957-73d34d4be33e'
+	option users '0'
+	option unlimited '0'
+	option unlimitedUsers '0'
+	option expiry '0'
+	option started '0'
+	option lastUpdated '0'
+  
+config client 'client'
+	option accountNumber ''
+	option clientId ''
+	option clientName ''
+  
+config install 'install'
+	option complete '0'
+	option reboot '0'

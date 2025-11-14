@@ -1,0 +1,106 @@
+#!/bin/sh
+
+#For QSDK based CPEs/APs
+#/lib/iw customized iw station dump output
+#Author: Nikhath<nikhath@ezelink.com>
+#Version: v1.0
+#Date: 16Sep2020
+
+#INPUT:  dev athX station dump
+#OUTPUT: MACAddr,wlanInterface,rxBytes,txBytes,rssi,txBitrate,txBitrate,radioBand,connectedTime
+
+
+
+
+CMD_WCONF=$(which wlanconfig)
+CMD_IWPRIV=$(which iwpriv)
+WLAN=$2
+
+#Get Router model
+ROUTER=$(uci get ezelink.updater.router 2> /dev/null | grep -o 'AX\|AC' )
+
+
+#Set radio bands value according to ezemon
+#2.4GHz(iwpriv 0) = 174
+#5GHz(iwpriv 1) = 170
+RADIO_BAND=170
+if [[ ! -z $CMD_IWPRIV ]]; then
+    RADIO=$($CMD_IWPRIV $WLAN get_freq_band 2> /dev/null | awk -F ":" '{print $2}' )
+    if [[ ! -z $RADIO ]]; then
+        if [[ $RADIO == 0 ]]; then
+            RADIO_BAND=174
+        else
+            RADIO_BAND=170
+        fi
+    fi
+fi
+
+
+if [[ $# == 4 ]]; then
+
+    if [[ ! -z "$CMD_WCONF" ]]; then
+        #TO get output from wlanconfig command
+        OUTPUT_WCONF=$($CMD_WCONF $WLAN list 2> /dev/null)
+
+        if [[ ! -z "$OUTPUT_WCONF" ]]; then
+            if [[ "$ROUTER" == "AX" ]]; then
+                DETAILS=$(echo "$OUTPUT_WCONF" | grep -E '([[:xdigit:]]{1,2}:){5}[[:xdigit:]]{1,2}' | awk -F ' ' '{printf "%s,'"$WLAN"',,,%s,%s %s,%s,'"$RADIO_BAND"',%s\n",$1,$6,$4,$22,$5,$20}')
+            else
+                DETAILS=$(echo "$OUTPUT_WCONF" | grep -E '([[:xdigit:]]{1,2}:){5}[[:xdigit:]]{1,2}' | awk -F ' ' '{printf "%s,'"$WLAN"',,,%s,%s %s,%s,'"$RADIO_BAND"',%s\n",$1,$6,$4,$19,$5,$17}')
+            fi
+            #Each line have Single STA dump
+            IFS=$'\n'
+            for PARAMS in $DETAILS
+            do 
+                IFS=$','
+                INDEX=1
+                STA_DETAILS=""
+                for PARAM in $PARAMS
+                do
+                    #Modify paramters accordingly to ezemon format
+                    case $INDEX in
+                    #RSSI
+                    5)
+                        SIGN=$(echo $PARAM | grep '-')
+                        if [[ -z $SIGN ]]; then 
+                            NEW_PARAM="-$PARAM"
+                        else    
+                            NEW_PARAM="$PARAM"
+                        fi
+                        ;;
+                    #txBitrate: To remove M 
+                    6)
+                        NEW_PARAM=$(echo "$PARAM" | sed 's/M//')
+                        ;;
+                    #rxBitrate: To remove M 
+                    7)
+                        NEW_PARAM=$(echo "$PARAM" | sed 's/M//')
+                        ;;
+                    #connectedTime should be converted to seconds
+                    9)
+                        DURATION=$PARAM
+                        if [[ ! -z "$DURATION" ]]; then
+                            HH=$(echo $DURATION | awk -F ":" '{print $1}')
+                            MM=$(echo $DURATION | awk -F ":" '{print $2}')
+                            SS=$(echo $DURATION | awk -F ":" '{print $3}' | sed 's/^0*//' )
+                            NEW_PARAM=$(( $HH * 3600 + $MM * 60 + $SS ))
+                        else 
+                            NEW_PARAM=""
+                        fi
+                        ;;
+                    *)
+                        NEW_PARAM=$PARAM
+                        ;;
+                    esac
+                    INDEX=$(( $INDEX + 1 ))
+                    if [[ -z  "$STA_DETAILS" ]]; then
+                        STA_DETAILS="$NEW_PARAM"
+                    else
+                        STA_DETAILS="$STA_DETAILS,$NEW_PARAM"
+                    fi
+                done
+            echo "$STA_DETAILS"
+            done
+        fi
+    fi
+fi

@@ -1,0 +1,241 @@
+#!/bin/sh
+#
+#Network Backup script
+#Software version V1.0.2
+#
+
+en=1 #调试开关：0关闭，1打开 ，2输出到文件
+status=9 #优先网络
+pings=0 #网络状态
+outfile="/tmp/backuplog"	#输出文件
+Debug()
+{
+	tim=$(date "+%Y-%m-%d %H:%M:%S")	#获取系统时间
+	if [ $en == 1 ]; then
+		echo $tim $1					#打印输出
+	elif [ $en == 2 ]; then
+		echo $tim $1 >> $outfile		#输出到文件
+	fi
+}
+
+get_state() #获取线路信息
+{
+	mainchain=$(uci -q get backup.@backup[0].MainChain) #获取主路线
+	backchain=$(uci -q get backup.@backup[0].BackupLink) #获取备份路线
+	backmode=$(uci -q get backup.@backup[0].mode) #获取备份模式
+	if [ $mainchain == "modem1" ];then
+		mainiface=$(uci -q get network.SIM.ifname)
+		#"qmimux0"
+		
+	elif [ $mainchain == "modem2" ];then
+		mainiface=$(uci -q get network.modem2.ifname)
+		#"wwan2"
+
+	elif [ $mainchain == "wan" ];then
+		mainiface=$(uci -q get network.wan.ifname)
+		#"eth0.2"
+		
+	elif [ $mainchain == "wifi" ];then
+		mainiface=$(uci -q get network.wwan.ifname)
+		#"wlan0"
+		
+	fi
+	
+	if [ $backchain == "modem1" ];then
+		backiface=$(uci -q get network.SIM.ifname)
+		#"qmimux0"
+	elif [ $backchain == "modem2" ];then
+		backiface=$(uci -q get network.modem2.ifname)
+		#"wwan2"
+	elif [ $backchain == "wan" ];then
+		backiface=$(uci -q get network.wan.ifname)
+		#"eth0.2"
+	elif [ $backchain == "wifi" ];then
+		backiface=$(uci -q get network.wwan.ifname)
+		#"wwan0"
+	elif [ $backchain == "none" ];then
+		backiface="-"
+		#"wwan0"
+		exit
+	fi
+	Debug "mainchain:$mainchain backupchain:$backchain backmode:$backmode"
+	Debug "maininterface:$mainiface backinterface:$backiface"
+}
+
+
+IP=$(uci -q get backup.@backup[0].ipaddress)
+Debug "$IP"
+
+ping_status() #检测当前网络状态
+{
+    for var in 1 2 3; do
+		ping -c 1 -W 1 $IP > /dev/null 2>&1
+        if [ $? -eq 0 ]; then #检查当前网络状态
+            Debug "Ping $IP is successful."
+            pings=0
+			return 0
+        else
+            Debug "Ping $IP is failure."
+            if [ $var -eq 3 ]; then
+                pings=1
+            fi
+		fi
+    done
+}
+check_recov() #检测主路线网路状态
+{
+	recov=$(uci -q get backup.@backup[0].Recovery)
+	if [ $recov -ne 0 ];then
+		Debug "Recovery Interval turn on"
+		currentiface=$( route | grep default | sed -n 1p | awk -F ' ' '{print $8}')
+		if [ $currentiface == $backiface ];then
+			if [ $mainchain == "modem1" ];then
+				ifup SIM
+			elif [ $mainchain == "wan" ];then
+				ifup wan
+			elif [ $mainchain == "wifi" ];then
+				wifi up
+			fi
+			Debug "currentiface=$currentiface mainiface=$mainiface backiface=$backiface"
+			Debug "bakchain is in used"
+			let recov=recov*60
+			sleep $recov
+			ping -c 1 -W 1 -I $mainiface $IP > /dev/null 2>&1
+			if [ $? -eq 0 ]; then
+				Debug "$mainiface Ping $IP is successful."
+				set_metrics
+			fi
+		fi
+		Debug "currentiface=$currentiface mainiface=$mainiface backiface=$backiface"
+	fi
+}
+set_metrics() #设置跃点数
+{
+	if [ $currentiface == $mainiface ];then
+		nextchain=$backchain
+	elif [ $currentiface == $backiface ];then
+		nextchain=$mainchain
+	else
+		nextchain=$mainchain
+	fi
+	if [ $nextchain == "modem1" ];then
+		Debug "modem1 first"
+        if uci -q get network.SIM > /dev/null; then
+			Debug "modem1:10"
+			uci set network.SIM.metric=10
+        fi
+				
+        if uci -q get network.modem2 > /dev/null; then
+			Debug "modem2:20"
+			uci set network.modem2.metric=20
+        fi
+
+        if uci -q get network.wan > /dev/null; then
+			Debug "wan:30"
+			uci set network.wan.metric=30
+        fi
+				
+		if uci -q get network.wwan > /dev/null; then
+			Debug "wifi:40"
+            uci set network.wwan.metric=40
+        fi
+
+	elif [ $nextchain == "wan" ];then
+		Debug "wan first"
+        if uci -q get network.wan > /dev/null; then
+			uci set network.wan.metric=10
+        fi
+				
+        if uci -q get network.SIM > /dev/null; then
+			uci set network.SIM.metric=20
+        fi
+
+        if uci -q get network.modem2 > /dev/null; then
+			uci set network.modem2.metric=30
+        fi
+				
+		if uci -q get network.wwan > /dev/null; then
+			uci set network.wwan.metric=40
+        fi
+		
+	elif [ $nextchain == "wifi" ];then
+		Debug "wifi first"
+        if uci -q get network.wwan > /dev/null; then
+			uci set network.wwan.metric=10
+        fi
+				
+        if uci -q get network.SIM > /dev/null; then
+			uci set network.SIM.metric=20
+        fi
+
+        if uci -q get network.modem2 > /dev/null; then
+			uci set network.modem2.metric=30
+        fi
+				
+		if uci -q get network.wan > /dev/null; then
+			uci set network.wan.metric=40
+        fi
+		
+	fi
+	
+	uci commit network
+	/etc/init.d/network reload
+}
+
+#杀死进程
+kill_exe()
+{
+	if [ $( pgrep -f $1 | wc -l ) -ne 0 ];then
+		kk=$(pgrep -f $1)
+		kill -9 $kk
+	fi
+}
+
+check_abnormal()
+{	
+	backup=$(uci -q get backup.@backup[0].enable)
+	abnormal=$(uci -q get backup.@backup[0].Abnormal)
+	if [ $backup -eq 1 ] && [ "$abnormal" != "" ];then
+		Debug "Abnormal reboot turn on"
+		kill_exe abrestart
+		/bin/sh /etc/slkscript/abrestart $IP $mainiface $backiface &
+	else
+		Debug "Abnormal reboot turn off"
+		kill_exe abrestart
+	fi
+}
+
+get_state
+check_abnormal
+while true
+do 
+	if [ $(uci -q get backup.@backup[0].enable) == "1" ];then
+		#检查网络状态
+		ping_status
+		#网络状态异常时修改网络跃点
+		currentiface=$( route | grep default | sed -n 1p | awk -F ' ' '{print $8}')
+		if [ $backmode == "heat" ];then
+			Debug "mode:heat"
+			Debug "currentiface=$currentiface mainiface=$mainiface backiface=$backiface"
+			if [ $pings -ne 0 ]; then
+				set_metrics
+			fi
+			sleep 1m
+		elif [ $backmode == "cold" ];then
+			Debug "mode:cold"
+			Debug "currentiface=$currentiface mainiface=$mainiface backiface=$backiface"
+			
+			if [ $pings -ne 0 ]; then
+				set_metrics
+			fi
+			sleep 3
+			#检查恢复间隔功能
+			check_recov
+		fi
+		
+		sleep 3
+	else
+		break
+	fi
+
+done

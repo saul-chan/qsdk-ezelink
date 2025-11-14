@@ -1,0 +1,2 @@
+config serial_power
+option power_en 'ON'

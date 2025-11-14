@@ -1,0 +1,24 @@
+#!/bin/sh /etc/rc.common
+# Example script
+# Copyright (C) 2007 OpenWrt.org
+
+USE_PROCD=1
+FILE_PID="/tmp/ezemon.pid" 
+START=99
+STOP=15
+ 
+start_service() {
+    procd_open_instance
+    procd_set_param pidfile $FILE_PID
+    procd_set_param command /bin/ezemon
+    #procd_set_param stdout 1
+    #procd_set_param stderr 1
+    procd_set_param file /etc/config/ezemon
+    procd_set_param respawn 5 1 1
+    procd_close_instance
+
+MAC1="$(cat /sys/class/net/eth0/address)"
+uci set ezemon.main.mac=$MAC1
+uci set ezemon.main.id=$(fw_printenv -n sn)
+uci commit ezemon
+}

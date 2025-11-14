@@ -1,0 +1,10 @@
+#update vnstat database
+# In the model HSAX which we tested initially the EZE-TGW3120, interface db was not updating without
+# explicitly executing the following command every time before dump. so the below was added.
+# This has to be called before calling the /bin/net_logger script
+# Date: 16th April, 2025
+# Author: Muneer
+#
+WAN_IF="$(route -n|grep '^0.0.0.0'|head -n1|awk '{print $8}')"
+vnstat -u -i $WAN_IF 
+

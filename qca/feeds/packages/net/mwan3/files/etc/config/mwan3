@@ -1,0 +1,53 @@
+
+config interface 'SIM'
+	option reliability '1'
+	option count '3'
+	option timeout '2'
+	option interval '5'
+	option down '3'
+	option up '3'
+	option enabled '1'
+	list track_ip '223.5.5.5'
+
+config interface 'SIM2'
+	option reliability '1'
+	option count '3'
+	option timeout '2'
+	option interval '5'
+	option down '3'
+	option up '3'
+	option enabled '1'
+	list track_ip '223.5.5.5'
+
+config member 'SIM_m1'
+	option interface 'SIM'
+	option metric '1'
+	option weight '1'
+
+config member 'SIM2_m1'
+	option interface 'SIM2'
+	option metric '1'
+	option weight '1'
+
+config policy 'SIM_only'
+	list use_member 'SIM_m1'
+	option last_resort 'unreachable'
+
+config policy 'SIM2_only'
+	list use_member 'SIM2_m1'
+	option last_resort 'unreachable'
+
+config rule 'SIM_rule'
+	option src_ip '192.168.2.0/24'
+	option dest_ip '0.0.0.0/0'
+	option proto 'all'
+	option sticky '0'
+	option use_policy 'SIM_only'
+
+config rule 'SIM2_rule'
+	option src_ip '192.168.3.0/24'
+	option proto 'all'
+	option sticky '0'
+	option use_policy 'SIM2_only'
+	option dest_ip '0.0.0.0/0'
+

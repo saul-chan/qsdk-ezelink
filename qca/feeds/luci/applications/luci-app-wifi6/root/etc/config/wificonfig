@@ -1,0 +1,18 @@
+
+config wifi-iface 'wlan0'
+	option en '1'
+	option security 'WPA2'
+	option key 'ezelink3120'
+	option channel 'auto'
+	option htmode 'HT80'
+	option wds '0'
+
+config wifi-iface 'wlan1'
+	option en '1'
+	option security 'WPA2'
+	option key 'ezelink3120'
+	option channel 'auto'
+	option htmode 'HT40'
+	option wds '0'
+
+

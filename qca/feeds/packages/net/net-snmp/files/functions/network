@@ -1,0 +1,393 @@
+#!/bin/sh
+#	Author:Mic
+
+DECLARE $NETWORK entry_execute_method_root_network
+
+NETWORK_INTERFACE=$NETWORK.1
+INTERFACE_FIELD_MAX=1
+IF_IDX_CFGNAME=$INTERFACE_FIELD_MAX ;	let INTERFACE_FIELD_MAX++
+IF_IDX_IFNAME=$INTERFACE_FIELD_MAX ;	let INTERFACE_FIELD_MAX++
+IF_IDX_PROTO=$INTERFACE_FIELD_MAX ; 	let INTERFACE_FIELD_MAX++
+IF_IDX_IPADDR=$INTERFACE_FIELD_MAX ; 	let INTERFACE_FIELD_MAX++
+IF_IDX_NETMASK=$INTERFACE_FIELD_MAX ; 	let INTERFACE_FIELD_MAX++
+IF_IDX_MACADDR=$INTERFACE_FIELD_MAX ;	
+
+NETWORK_DEVICE=$NETWORK.2
+DEVICE_FIELD_MAX=1
+D_IDX_CFGNAME=$DEVICE_FIELD_MAX ;	let DEVICE_FIELD_MAX++
+D_IDX_DEVNAME=$DEVICE_FIELD_MAX ;	let DEVICE_FIELD_MAX++
+D_IDX_MACADDR=$DEVICE_FIELD_MAX ;	
+
+NETWORK_APN=$NETWORK.3
+NETWORK_IPTYPE=$NETWORK.4
+NETWORK_SERVERTYPE=$NETWORK.5
+NETWORK_IMEI=$NETWORK.6
+NETWORK_IMSI=$NETWORK.7
+
+function entry_execute_method_root_network(){
+	case "$1" in
+		$NETWORK|		\
+		$NETWORK.*)	
+			prepare_execute_method $NETWORK network_get_oid network_getnext_oid network_set_oid
+		return 0
+	esac
+	return 1
+}
+
+function get_network_option_val(){                                                                        
+	local option=$1                                                                                 
+	local val=$(uci -q get modem.@ndis[0].$option)                                                  
+	echo "$val"                                                                                     
+} 
+
+function get_network_interface(){
+	local index=$1
+	local option=$2
+	uci -q get network.@interface[$index] >/dev/null 2>/dev/null || return 1
+	local val=$(uci -q get network.@interface[$index].$option 2>/dev/null )
+syslogger "++++get_network_interface: index=$index, option=$option,val=$val"	
+	echo "$val"		
+	return 0
+}
+
+function get_network_interface_secname(){
+	local index=$1
+	uci -q show network.@interface[$index] >/dev/null 2>/dev/null || return 1
+	local val=$(uci -q show network.@interface[$index] 2>/dev/null)
+	val=$(echo "$val" | grep -m 1 "=" )
+	val=$(echo "$val" | awk -F [.=] '{print $2}')
+	echo "$val"
+	return 0
+}
+
+function get_network_device(){                                                                
+	local index=$1                                                                           
+	local option=$2                                                                          
+	uci -q get network.@device[$index] >/dev/null 2>/dev/null || return 1                 
+	local val=$(uci -q get network.@device[$index].$option 2>/dev/null )                  
+syslogger "++++get_network_device: index=$index, option=$option,val=$val"                      
+	echo "$val"
+	return 0                                                                                 
+}                                                                                                 
+                                                                                                  
+function get_network_device_secname(){
+	local index=$1
+	uci -q show network.@device[$index] >/dev/null 2>/dev/null || return 1
+	local val=$(uci -q show network.@device[$index] 2>/dev/null)
+	val=$(echo "$val" | grep -m 1 "=" )
+	val=$(echo "$val" | awk -F [.=] '{print $2}')
+	echo "$val"
+	return 0                                                                                 
+} 
+
+function is_network_interface_oid(){
+	local oid=$1
+	local ret
+	echo "$oid" | grep -q -E "$NETWORK_INTERFACE\.[0-9]+[\.[0-9]*]*" 
+	ret=$?
+syslogger "###is_network_interface_oid:oid=$oid,NETWORK_INTERFACE=$NETWORK_INTERFACE ret=$ret"
+	return $ret
+}
+
+function is_network_device_oid(){
+	local oid=$1                                                                              
+	local ret                                                                                 
+	echo "$oid" | grep -q -E "$NETWORK_DEVICE\.[0-9]+[\.[0-9]*]*"                          
+	ret=$?                                                                                    
+syslogger "###is_network_device_oid:oid=$oid,NETWORK_DEVICE=$NETWORK_DEVICE ret=$ret"                             
+      return $ret
+}
+
+function get_col_row(){
+	local _c=$(echo "$1" | awk -F '.' '{print $1}' | bc )
+	local _r=$(echo "$1" | awk -F '.' '{print $2}' | bc )
+	eval export -n -- "${2}=$_c"
+	eval export -n -- "${3}=$_r"
+	return 0
+}
+
+function get_network_interface_value(){
+	local suboid=$1
+	local col row
+	get_col_row $suboid col row
+syslogger "###### get_network_interface_value: suboid=$suboid col=$col row=$row"	
+	[ "$row" == 0 ] && row=1
+	case $col in
+		$IF_IDX_CFGNAME)
+		val=$(get_network_interface_secname $(($row-1)) )
+		write_response "$suboid" "string"
+		write_response "$suboid" "$val"
+		;;
+		$IF_IDX_IFNAME)
+		val=$(get_network_interface $(($row-1)) ifname)
+		write_response "$suboid" "string"
+		write_response "$suboid" "$val"
+		;;
+		$IF_IDX_PROTO)
+		val=$(get_network_interface $(($row-1)) proto)
+		write_response "$suboid" "string"
+		write_response "$suboid" "$val"
+		;;
+		$IF_IDX_IPADDR)
+		val=$(get_network_interface $(($row-1)) ipaddr)
+		write_response "$suboid" "string"
+		write_response "$suboid" "$val"
+		;;
+		$IF_IDX_NETMASK)
+		val=$(get_network_interface $(($row-1)) netmask)
+		write_response "$suboid"  "string"
+		write_response "$suboid" "$val"
+		;;
+		$IF_IDX_MACADDR)
+		val=$(get_network_interface $(($row-1)) macaddr)
+		write_response "$suboid" "string"
+		write_response "$suboid" "$val"
+		;;
+		*)
+		write_response "$oid" "string"
+		write_response "$oid" "act=GET oid=$oid fail"
+		;;
+	esac
+}
+
+function get_network_device_value(){
+	local suboid=$1
+	local col row
+	get_col_row $suboid col row
+syslogger "###### get_network_device_value: suboid=$suboid col=$col row=$row"	
+	[ "$row" == 0 ] && row=1
+	case $col in
+		$D_IDX_CFGNAME)
+		val=$(get_network_device_secname $(($row-1)) )
+		write_response "$suboid" "string"
+		write_response "$suboid" "$val"
+		;;	
+		$D_IDX_DEVNAME)
+		val=$(get_network_device  $(($row-1)) name )
+		write_response "$suboid" "string"
+		write_response "$suboid" "$val"
+		;;	
+		$D_IDX_MACADDR)
+		val=$(get_network_device $(($row-1)) macaddr)
+		write_response "$suboid" "string"
+		write_response "$suboid" "$val"
+		;;	
+		*)
+		write_response "$suboid" "string"
+		write_response "$suboid" "act=GET oid=$oid fail"
+		;;
+	esac
+}
+
+function network_get_oid(){
+	local oid="$1"
+	local val
+	local ret col row	
+	write_response "$oid" "$oid"
+	is_network_interface_oid $oid && {
+		suboid=$(echo "$oid" | eval "sed 's/^$NETWORK_INTERFACE.//g'")		
+		ret=$(echo "$suboid" | awk -F '.' '{print NF}')
+		syslogger "## network_get_oid(is interface): suboid=$suboid, ret=$ret"
+		
+		if [ "$ret" == 1 ] ; then
+			suboid=$suboid.1
+		fi
+		if [ -n "$suboid" ]; then	
+			get_network_interface_value $suboid			
+		else
+			write_response "$oid" "string"
+			write_response "$oid" "no data"
+		fi
+		return 0
+	}
+	is_network_device_oid $oid && {
+		suboid=$(echo "$oid" | eval "sed 's/^$NETWORK_DEVICE.//g'")		
+		ret=$(echo "$suboid" | awk -F '.' '{print NF}')
+		syslogger "## network_get_oid(is device): suboid=$suboid, ret=$ret"
+		if [ $ret == 1 ] ; then
+			suboid=$oid.1
+		fi
+		if [ -n "$suboid" ]; then	
+			get_network_device_value $suboid			
+		else
+			write_response "$oid" "string"
+			write_response "$oid" "no device data"
+		fi
+		return 0
+	}
+
+	case "$oid" in                                                                                  
+                $NETWORK_INTERFACE.0)                                                                  
+                        val=$(get_network_option_val enable)                                              
+                        echo "integer"                                                                  
+                        echo "$val"                                                                     
+                ;;                                                                                      
+                $NETWORK_APN.0)                                                                     
+                        val=$(get_network_option_val apn)
+			echo "string"
+                        echo "$val" 
+                ;;                                                                                      
+                $NETWORK_IPTYPE.0)                                                                  
+                        val=$(get_network_option_val iptype)                                              
+                        echo "string"                                                                   
+                        echo "$val"                                                                     
+                ;;                                                                                      
+                $NETWORK_SERVERTYPE.0)                                                              
+                        val=$(get_network_option_val servertype)                                          
+                        echo "integer"                                                                  
+                        echo "$val"                                                                     
+                ;;                                                                                      
+                $NETWORK_IMEI.0)                                                                    
+                        val=$(cat /tmp/imei 2>/dev/null)                                                
+                        echo "string"                                                                   
+                        echo "$val"                                                                     
+                ;;                                                                                      
+                $NETWORK_IMSI.0)                                                                    
+                        val=$(cat /tmp/imsi 2>/dev/null)                                                
+                        echo "string"                                                                   
+                        echo "$val"                                                                     
+                ;;
+		*)
+			echo "string"
+			echo "act=GET oid=$oid fail"
+		;;
+	esac
+}
+
+function network_getnext_interface_oid(){
+	local oid=$1
+	local defnextoid=$2
+	local suboid nextoid
+	local ret val
+	local col row
+	suboid=$(echo "$oid" | eval "sed 's/^$NETWORK_INTERFACE.//g'")
+	ret=$(echo "$suboid" | awk -F '.' '{print NF}')
+	syslogger "## network_getnext_interface_oid: suboid=$suboid, ret=$ret"
+	if [ $ret == 1 ] ; then
+		get_col_row "$suboid.1" col row
+		syslogger "### network_getnext_interface_oid: col=$col row=$row"
+		[ "$col" == "0" ] && col=1
+		nextoid=$NETWORK_INTERFACE.$col.1
+	else
+		get_col_row $suboid col row
+		syslogger "### network_getnext_interface_oid:col=$col, row=$row"
+		get_network_interface_secname $(($row-1)) >/dev/null 
+		ret=$?
+		if [ $ret != 0 ]; then
+			if [ $col -lt $INTERFACE_FIELD_MAX ]; then
+				nextoid=$NETWORK_INTERFACE.$(($col+1)).1
+			else
+				nextoid=$defnextoid
+			fi
+		elif [ $col -ge $INTERFACE_FIELD_MAX ]; then    #INTERFACE_MACADDR=$NETWORK_INTERFACE.6 
+			get_network_interface_secname $row >/dev/null	
+			ret=$?
+			if [ $ret == 0 ] ; then
+				nextoid=$NETWORK_INTERFACE.$col.$(($row+1))
+			else
+				nextoid=$defnextoid
+			fi
+		else
+			[ "$col" == "0" ] && col=1
+			nextoid=$NETWORK_INTERFACE.$col.$(($row+1))
+		fi
+	fi
+	syslogger "#### network_getnext_interface_oid: oid=$oid nextoid=$nextoid"
+	echo "$nextoid"
+}
+
+function network_getnext_device_oid(){
+	local oid=$1
+	local defnextoid=$2
+	local suboid nextoid
+	local ret val
+	local col row
+	suboid=$(echo "$oid" | eval "sed 's/^$NETWORK_DEVICE.//g'")
+	ret=$(echo "$suboid" | awk -F '.' '{print NF}')
+	syslogger "## network_getnext_device_oid: suboid=$suboid, ret=$ret"
+	if [ $ret == 1 ] ; then
+		get_col_row "$suboid.1" col row
+		syslogger "## network_getnext_device_oid: col=$col row=$row"
+		[ "$col" == "0" ] && col=1
+		nextoid=$NETWORK_DEVICE.$col.1
+	else
+		get_col_row $suboid col row
+		syslogger "## network_getnext_device_oid: col=$col, row=$row"
+		get_network_device_secname $(($row-1)) >/dev/null 
+		ret=$?
+		if [ $ret != 0 ]; then
+			if [ $col -lt $DEVICE_FIELD_MAX ]; then
+				nextoid=$NETWORK_DEVICE.$(($col+1)).1
+			else
+				nextoid=$defnextoid
+			fi
+		elif [ $col -ge $DEVICE_FIELD_MAX ]; then    #DEVICE_MACADDR=$NETWORK_DEVICE.6 
+			get_network_device_secname $row >/dev/null	
+			ret=$?
+			if [ $ret == 0 ] ; then
+				nextoid=$NETWORK_DEVICE.$col.$(($row+1))
+			else
+				nextoid=$defnextoid
+			fi
+		else
+			[ "$col" == "0" ] && col=1
+			nextoid=$NETWORK_DEVICE.$col.$(($row+1))
+		fi
+	fi
+
+	syslogger "#### network_getnext_device_oid: oid=$oid nextoid=$nextoid"
+	echo "$nextoid"
+}
+function network_getnext_oid(){
+	local oid=$1
+	local nextoid
+	local suboid
+	local ret col row val
+	is_network_interface_oid $oid && {
+		nextoid=$(network_getnext_interface_oid $oid $NETWORK_DEVICE.1.1)
+		echo "$nextoid"
+		return 0
+	}
+	is_network_device_oid $oid && {
+		nextoid=$(network_getnext_device_oid $oid $NETWORK_APN.0)
+		echo "$nextoid"
+		return 0	
+	}
+	case "$oid" in
+		$NETWORK|	\
+		$NETWORK.0	\
+		)
+			nextoid=$NETWORK_INTERFACE.1.1
+		;;
+		$NETWORK_INTERFACE.*| 	\
+		$NETWORK_APN)
+			nextoid=$NETWORK_APN.0
+		;;
+		$NETWORK_APN.*|	\
+		$NETWORK_IPTYPE)
+			nextoid=$NETWORK_IPTYPE.0
+		;;
+		$NETWORK_IPTYPE.*|	\
+		$NETWORK_SERVERTYPE)
+			nextoid=$NETWORK_SERVERTYPE.0
+		;;
+		$NETWORK_SERVERTYPE.*|	\
+		$NETWORK_IMEI)
+			nextoid=$NETWORK_IMEI.0
+		;;
+		$NETWORK_IMEI.*|		\
+		$NETWORK_IMSI)
+			nextoid=$NETWORK_IMSI.0
+		;;		
+	esac	
+	echo "$nextoid"
+	[ -n "$nextoid" ] && return 0
+	return 1
+}
+
+function network_set_oid(){
+	#不支持写时，返回'not-writable'
+	#或遇到不支持的类型，应返回'wrong-type'
+	echo "not-writable"
+	return 0
+}

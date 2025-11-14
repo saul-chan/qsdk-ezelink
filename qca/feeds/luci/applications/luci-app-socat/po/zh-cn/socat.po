@@ -1,0 +1,53 @@
+msgid "IPv6 Port Forwards"
+msgstr "IPv6端口转发"
+
+msgid "This page supports ipv6 port forwarding. To enable ipv6 port forwarding, do not configure firewall, port forwarding, DMZ, or 1:1 NAT."
+msgstr "此页面支持ipv6协议的端口转发，使用此功能时，请不要配置防火墙功能、端口转发、DMZ和1:1 NAT。"
+
+msgid "Port Forwards Config"
+msgstr "端口转发配置"
+
+msgid "Status"
+msgstr "状态"
+
+msgid "Enabled"
+msgstr "启用"
+
+msgid "Remarks"
+msgstr "备注"
+
+msgid "Protocol"
+msgstr "协议"
+
+msgid "IPv6 Only"
+msgstr "仅IPv6"
+
+msgid "When checked, only IPv6 ports are listen for, otherwise IPv4 will also be listened for."
+msgstr "当勾选时，仅监听IPv6，否则将会同时监听IPv4。"
+
+msgid "Port Forwards"
+msgstr "端口转发"
+
+msgid "External Protocol"
+msgstr "外部协议"
+
+msgid "External port"
+msgstr "外部端口"
+
+msgid "Bind to a port local"
+msgstr "绑定到本地端口"
+
+msgid "Internal Protocol"
+msgstr "内部协议"
+
+msgid "Internal address"
+msgstr "内部地址"
+
+msgid "Internal port"
+msgstr "内部端口"
+
+msgid "Open firewall port"
+msgstr "打开防火墙端口"
+
+msgid "reuseaddr"
+msgstr "启用绑定"

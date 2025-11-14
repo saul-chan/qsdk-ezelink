@@ -1,0 +1,108 @@
+#!/bin/sh
+
+rm -fr /etc/chilli/defaults
+
+[ -f /usr/sbin/chilli ] || exit 0
+
+. /etc/chilli/functions
+
+MULTI=$(ls /etc/chilli/*/chilli.conf 2>/dev/null)
+[ -z "$DHCPIF" ] && [ -n "$MULTI" ] && {
+    for c in $MULTI; 
+    do
+        DHCPIF=$(basename $(echo $c|sed 's#/chilli.conf##'))
+        export DHCPIF
+        sh $0 $*
+    done
+    exit
+}
+
+if [ -n "$DHCPIF" ]; then
+    CONFIG=/etc/chilli/$DHCPIF/chilli.conf
+    pidfile=/var/run/chilli.$DHCPIF.pid
+else
+    CONFIG=/etc/chilli.conf
+    pidfile=/var/run/chilli.pid
+fi
+
+[ -f $CONFIG ] || {
+    echo "$CONFIG Not found"
+    exit 0
+}
+
+check_required
+
+RETVAL=0
+prog="chilli"
+
+case $1 in
+    start)
+        ENABLE=$(/sbin/uci get ezelink.hotspot.enabled)
+    if [ $ENABLE -eq 1 ]; then
+        echo -n "Hotspot System enabled..."
+        /usr/sbin/modprobe tun >/dev/null 2>&1
+        echo 1 > /proc/sys/net/ipv4/ip_forward
+        [ -e /dev/net/tun ] || {
+            (cd /dev; 
+               mkdir net; 
+               cd net; 
+               mknod tun c 10 200)
+        }
+
+        writeconfig
+        radiusconfig
+        test ${HS_ADMINTERVAL:-0} -gt 0 && {
+            (crontab -l 2>&- | grep -v $0
+               echo "*/$HS_ADMINTERVAL * * * * $0 radconfig"
+               ) | crontab - 2>&-
+        }
+	
+	sleep 3
+        #ifconfig $HS_LANIF 0.0.0.0
+            /usr/sbin/chilli -c $CONFIG --pidfile=$pidfile &
+        echo
+        else
+        echo -n "Hotspot System disabled!"        
+        echo 
+   fi
+        ;;
+    
+    radconfig)
+        [ -e $MAIN_CONF ] || writeconfig
+        radiusconfig
+        ;;
+
+    reload)
+        killall -HUP chilli
+        ;;
+
+    restart)
+        $0 stop
+        sleep 1
+        $0 start
+        RETVAL=$?
+        ;;
+    
+    stop)
+        echo -n $"Shutting down $prog: "
+        kill -9 `pidof chilli` 2>/dev/null
+        rm -fr /var/run/chilli*
+        crontab -l 2>&- | grep -v $0 | crontab -
+        /etc/init.d/firewall stop
+        [ -f $pidfile ] && { 
+            kill $(cat $pidfile)
+            RETVAL=$?
+            [ $RETVAL = 0 ] && {
+               rm -f $pidfile 2>/dev/null
+            }
+        }
+
+        echo
+        ;;
+    
+    *)
+        echo "Usage: $0 {start|stop|restart|reload|radconfig}"
+        exit 1
+esac
+
+exit $?

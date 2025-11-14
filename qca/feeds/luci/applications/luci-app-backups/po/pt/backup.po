@@ -1,0 +1,57 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"PO-Revision-Date: 2012-09-24 18:18+0200\n"
+"Last-Translator: shanliren <shanliren.net@gmail.com>\n"
+"Language-Team: none\n"
+"Language: zh_CN\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+"X-Generator: Pootle 2.0.6\n"
+
+msgid "Main Link"
+msgstr "Linha principal estrada"
+
+msgid "Backup Link"
+msgstr "Linha de reposição"
+
+msgid "Link Switching Mode"
+msgstr "Modo de comutação de linha"
+
+msgid "Recovery Interval"
+msgstr "Intervalo de recuperação"
+
+msgid "Abnormal Restart"
+msgstr "Reinício com exceção"
+
+msgid "Main Link is preferred"
+msgstr "Linha principal prioritária"
+
+msgid "Switch only when current Link is abnormal"
+msgstr "Comute a linha quando a linha atual é inacessível"
+
+msgid "Load Balance"
+msgstr "Balanceamento de carga"
+
+msgid "Specify a network interface as Main Link."
+msgstr "Selecione a interface de rede como linha principal."
+
+msgid "Specify another network interface as Backup Link. Network Bakcup will not work if None is selected as Backup Link."
+msgstr "Escolha outra interface de rede como linha de reserva. Linha alternativa no caso de selecionar [nenhum], o backup de rede não funcionará."
+
+msgid "In 'Main Link is preferred' mode, Main Link will be selected automatically when Main link is back to normal."
+msgstr "No modo "Linha principal prioritária", a rede muda ativamente para a linha principal (quando a linha principal volta ao normal)."
+
+msgid "Specify the time to switch back to Main Link to check whether Main Link is back to normal. you can use the suffix 's' for seconds, 'm' for minutes and 'h' for hours. Note: this function is only available in 'Main Link is preferred' mode."
+msgstr "Especifica o tempo de espera para o corte ativo de volta à linha principal. A unidade padrão é segundos. Você pode usar 'm'como sufixo para minutos e 'h'para horas. Nota: esta função só funciona se o modo "linha principal primeiro"."
+
+msgid "Network Backup can automatically switch network links by detecting whether the Ping Host is reachable."
+msgstr "Ao detectar se o host de destino é acessível, o backup de rede realiza a comutação autônoma da linha de rede."
+
+msgid "Specify a ping host to check whether the network is reachable. If ping host is unreachable, switch the network link."
+msgstr "Especifica um host de PING de destino. Alterne a rede para uma linha disponível quando o host de PING de linha atual falhar."
+
+msgid "Ping Host"
+msgstr "PING para anfitriões"

@@ -1,0 +1,76 @@
+<%#
+ Copyright 2010 Jo-Philipp Wich <jow@openwrt.org>
+ Licensed to the public under the Apache License 2.0.
+
+-%>
+
+<%+header%>
+
+
+<form method="post" action="<%=REQUEST_URI%>">
+	<div class="cbi-map">
+		<fieldset class="cbi-section">
+			<legend><%:Open 5G logel%></legend>
+
+			<br />
+			<div class="table">
+				<div class="tr">
+					<div class="td left">
+						<input type="button" value="<%:Update%>" id="atshow" class="cbi-button cbi-button-apply" onclick="update_status('update')" />
+						<input type="button" value="<%:Open%>" id="atshow" class="cbi-button cbi-button-apply" onclick="update_status('set')" />
+						<input type="button" value="<%:Close%>" id="domshow" class="cbi-button cbi-button-apply" onclick="update_status('get')" />
+					</div>
+				</div>
+			</div>
+			<br style="clear:both" /><br />
+  
+		</fieldset>
+	</div>
+
+	<fieldset class="cbi-section" style="display:none">
+		<legend id="diag-rc-legend"><%:Collecting data...%></legend>
+		<span id="diag-rc-output"></span>
+	</fieldset>
+</form>
+
+<script type="text/javascript">//<![CDATA[
+	var stxhr = new XHR();
+	
+	function update_status(field)
+	{
+		//console.log(field)
+		var legend = document.getElementById('diag-rc-legend');
+		var output = document.getElementById('diag-rc-output');
+
+		if (legend && output)
+		{
+			output.innerHTML =
+				'<img src="<%=resource%>/icons/loading.gif" alt="<%:Loading%>" style="vertical-align:middle" /> ' +
+				'<%:Waiting for command to complete...%>'
+			;
+
+			legend.parentNode.style.display = 'block';
+			legend.style.display = 'inline';
+			
+			stxhr.get('<%=luci.dispatcher.build_url("admin", "system")%>/usbmode_' + field + '/' + " ", null,
+				function(x)
+				{
+					console.log(x.responseText)
+					if (x.responseText)
+					{
+						legend.style.display = 'none';
+						output.innerHTML = String.format('<pre>%h</pre>', x.responseText);
+					}
+					else
+					{
+						legend.style.display = 'none';
+						output.innerHTML = '<span class="error"><%:Command specified!%></span>';
+					}
+				}
+			);
+		}
+	}
+//]]></script>
+
+ 
+<%+footer%>

@@ -1,0 +1,41 @@
+#!/bin/sh /etc/rc.common
+# Example script
+# Copyright (C) 2007 OpenWrt.org
+
+FILE_PID="/tmp/run/ezemanage.pid"
+
+START=99
+STOP=15
+
+set_hostname() {
+
+# Get the value of ezemanage.client.accountNumber
+value=$(uci get ezemanage.client.accountNumber)
+
+# Check if the value is empty
+if [ -z "$value" ]; then
+  echo "Value is empty, doing nothing."
+else
+  # Set the system hostname using the value
+  uci set system.@system[0].hostname="$value"
+  uci commit system  # Commit the changes (assuming you want to make them permanent)
+  /etc/init.d/system reload  # Reload the system to apply the changes (may vary based on your system)
+  echo "Hostname set to $value."
+fi
+}
+
+start() {
+    set_hostname()
+    stop()
+    echo "Started" >> /tmp/ezemanage
+    /etc/ezelink/ezemanage/ezemanage-service 
+    # commands to launch application
+}
+
+stop() {
+    PID=$(cat "$FILE_PID")
+    if [ ! -z "$PID" ]; then
+        kill -9 "$PID"
+    fi
+    # commands to kill ezemanage
+}

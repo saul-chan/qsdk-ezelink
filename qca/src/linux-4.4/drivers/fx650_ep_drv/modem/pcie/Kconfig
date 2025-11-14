@@ -1,0 +1,7 @@
+
+config SPRD_PCIE_EP_DEVICE
+	bool "SPRD PCIE EP device"
+	default y
+	depends on PCI
+	---help---
+	  SPRD pcie ep device driver in host side for Spreadtrum.

@@ -1,0 +1,20 @@
+#!/bin/sh
+
+# Path to the OpenVPN password file
+password_file="/etc/openvpn/passwd"
+
+# Path to the OpenVPN init script
+openvpn_init_script="/etc/init.d/openvpn"
+
+# Check if the password file is empty
+if [ -s "$password_file" ]; then
+    # If the password file is not empty, enable and start OpenVPN
+    $openvpn_init_script enable
+    $openvpn_init_script start
+    echo "OpenVPN enabled and started."
+else
+    # If the password file is empty, disable OpenVPN
+    $openvpn_init_script disable
+    $openvpn_init_script stop
+    echo "OpenVPN disabled."
+fi

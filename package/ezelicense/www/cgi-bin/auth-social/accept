@@ -1,0 +1,24 @@
+#!/bin/sh
+
+#ipset add whitelist 10.10.0.2
+
+echo "Content-type: text/html"
+echo ""
+echo '<html>'
+echo '<head>'
+echo '</head>'
+echo '<body>'
+VAR1=$(echo $QUERY_STRING | grep 'ip=' | awk -F'ip=' '{print $2}')
+echo $VAR1 | grep -q '&'
+if [ $? -eq 0 ]; then
+	VARIP=$(echo $VAR1 | awk -F'&' '{print $1}')
+else
+	VARIP=$(echo $VAR1)
+fi
+echo "IP $VARIP"
+ipset add whitelist "$VARIP"
+
+echo '</body>'
+echo '</html>'
+
+exit 0

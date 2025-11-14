@@ -1,0 +1,38 @@
+config main main
+    option listen "0.0.0.0:43120"
+    option foreground no
+    option mtu 1400
+    option loglevel 7
+    option verbosity 0
+    option mac "no mac"
+    option id "no id"
+    option capabilities "wireless, passivescan, hotspot, gps, 4g, openwrt"
+    option key "Transport WiFi project with DU by EZELINK"
+    option pidfile "/tmp/ezemon.pid"
+    option ActionPeriod 10
+    option Action " "
+    option keepalive_time 100
+    option send_interim 10
+    option keepalive_srv "cloud.ezelink.com:43120"
+
+config monitor monitor
+    option filesystems tmpfs
+    option UsageSavePeriod 300
+    option NetAvgTime 10
+    
+config gps gps
+    option dev '/dev/ttyMSM1'
+    option baudrate 9600
+    option bufsize 256
+    option mask 'GGA'
+    option GPSInterim 3
+    option Coordinates '/tmp/gps'
+    option FixReport '/tmp/fix'
+    option FakeGPS 'no'
+    option disable 'no'
+
+config usage usage
+    option ath0_in 0
+    option ath0_out 0
+    option ath1_in 0
+    option ath1_out 0

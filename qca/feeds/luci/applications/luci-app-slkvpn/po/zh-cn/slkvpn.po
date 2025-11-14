@@ -1,0 +1,148 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"PO-Revision-Date: 2012-09-24 18:18+0200\n"
+"Last-Translator: shanliren <shanliren.net@gmail.com>\n"
+"Language-Team: none\n"
+"Language: zh_CN\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+"X-Generator: Pootle 2.0.6\n"
+
+msgid "Service Mode"
+msgstr "服务模式"
+
+msgid "Select VPN mode."
+msgstr "选择VPN服务模式"
+
+msgid "Hub Name"
+msgstr "虚拟HUB名"
+
+msgid "Specify the name of the virtual hub to create."
+msgstr "指定要创建的虚拟HUB的名称"
+
+msgid "Hub Password"
+msgstr "HUB密码"
+
+msgid "Specify an administrator password for the virtual hub to be created."
+msgstr "为创建的虚拟HUB设置管理员密码"
+
+msgid "User Name"
+msgstr "用户名"
+
+msgid "Specify the user name of the user to be newly created."
+msgstr "指定新建用户的用户名"
+
+msgid "User Password"
+msgstr "用户密码"
+
+msgid "Specify the password to be set for the user."
+msgstr "指定要为该用户设置的密码"
+
+msgid "Admin Password"
+msgstr "管理员密码"
+
+msgid "Set VPN Server administrator password."
+msgstr "设置VPN服务器管理员密码"
+
+msgid "LocalBridge"
+msgstr "本地网桥"
+
+msgid "Enable to create a local bridge connection."
+msgstr "启用本地网桥"
+
+msgid "SecureNat Enable"
+msgstr "开启虚拟NAT"
+
+msgid "Enable the Virtual NAT Function (SecureNat Function)."
+msgstr "启用虚拟NAT功能"
+
+msgid "SecureNat Host"
+msgstr "虚拟主机IP地址"
+
+msgid "Specify the IP address to assign for the virtual interface of virtual host of SecureNAT Function."
+msgstr "指定虚拟接口的IP地址"
+
+msgid "SecureNat Netmask"
+msgstr "子网掩码"
+
+msgid "Specify the subnet mask to assign for the virtual interface of virtual host of SecureNAT Function."
+msgstr "指定虚拟接口的子网掩码"
+
+msgid "DHCP Enable"
+msgstr "开启DHCP"
+
+msgid "Enable the Virtual DHCP Server of SecureNAT Function."
+msgstr "启用虚拟DHCP服务器功能"
+
+msgid "Start Point"
+msgstr "起始IP地址"
+
+msgid "Specify the start point of the address band to be distributed to the client. (Example: 192.168.30.10)"
+msgstr "指定要分发给客户端的地址范围的起始IP地址(例如：192.168.30.10)"
+
+msgid "End Point"
+msgstr "终止IP地址"
+
+msgid "Specify the end point of the address band to be distributed to the client. (Example: 192.168.30.200)"
+msgstr "指定要分发给客户端的地址范围的终止IP地址(例如：192.168.30.200)"
+
+msgid "DHCP Netmask"
+msgstr "子网掩码"
+
+msgid "Specify the subnet mask to be specified for the client. (Example: 255.255.255.0)"
+msgstr "为客户端指定子网掩码"
+
+msgid "Lease Time"
+msgstr "租赁期限"
+
+msgid "Specify the expiration date in second units for leasing an IP address to a client.(s)"
+msgstr "以秒为单位指定将IP地址租给客户端的到期日期"
+
+msgid "Specify the IP address of the default gateway to be notified to the client."
+msgstr "指定推送至客户端的默认网关的IP地址"
+
+msgid "Specify the IP address of the Primary DNS Server to be notified to the client."
+msgstr "指定推送至客户端的主DNS服务器的IP地址"
+
+msgid "Cascade Name"
+msgstr "级联连接名"
+
+msgid "Specify the name of Cascade Connection."
+msgstr "指定要创建的级联连接的名称"
+
+msgid "Host Name"
+msgstr "主机名"
+
+msgid "Specify the host name of destination VPN."
+msgstr "指定目标VPN服务器的主机名"
+
+msgid "Specify the port number of destination VPN."
+msgstr "指定目标VPN服务器的端口号"
+
+msgid "Specify the virtual hub on destination VPN Server."
+msgstr "指定目标VPN服务器上的虚拟HUB"
+
+msgid "Specify the user name for user authentication connecting to destination VPN Server."
+msgstr "指定连接到目标VPN服务器时用于用户验证的用户名"
+
+msgid "Specify the password to use for password authentication."
+msgstr "指定用于密码验证的密码"
+
+msgid "Set VPN Bridge administrator password."
+msgstr "设置VPN桥接器管理员密码"
+
+msgid "Enable Service Only"
+msgstr "禁用页面配置"
+
+msgid "Enable VPN Service only."
+msgstr "仅开启VPN服务并关闭页面配置功能"
+
+msgid "Tap"
+msgstr "Tap设备"
+
+msgid "Specify using a tap device rather than a network adapter for the bridge destination."
+msgstr "使用新Tap设备的桥接"
+

@@ -1,0 +1,544 @@
+#!/bin/sh
+#  Copyright 2021-2025 Aspire Technologies (Shenzhen) Limited. all rights reserved
+#	Author: Michael Liu
+#   Date: 2022.11.28
+
+
+#将模块链到一起
+
+DECLARE $WANDevice entry_execute_method_wan
+WAN_DEVICES="modem SIM wific wan"
+
+WAN_FIELD_MAX=1
+WAN_CONNECTION_DEVICE_IDX=$WAN_FIELD_MAX; WAN_CONNECTION_DEVICE=$WANDevice.1.$WAN_CONNECTION_DEVICE_IDX; let WAN_FIELD_MAX++
+
+WAN_CONNDEV_FIELD_MAX=1
+WAN_IPCONNECTION_IDX=$WAN_CONNDEV_FIELD_MAX;
+
+WAN_IPCONN_FIELD_MAX=1
+IPCONN_CONN_NAME_IDX=$WAN_IPCONN_FIELD_MAX; IPCONN_CONN_NAME=$WAN_IPCONNECTION_IDX.$IPCONN_CONN_NAME_IDX; let WAN_IPCONN_FIELD_MAX++
+IPCONN_CONN_TYPE_IDX=$WAN_IPCONN_FIELD_MAX; IPCONN_CONN_TYPE=$WAN_IPCONNECTION_IDX.$IPCONN_CONN_TYPE_IDX; let WAN_IPCONN_FIELD_MAX++
+IPCONN_CONN_STATUS_IDX=$WAN_IPCONN_FIELD_MAX; IPCONN_CONN_STATUS=$WAN_IPCONNECTION_IDX.$IPCONN_CONN_STATUS_IDX; let WAN_IPCONN_FIELD_MAX++
+IPCONN_CONN_EXTIPADDR_IDX=$WAN_IPCONN_FIELD_MAX; IPCONN_CONN_EXTIPADDR=$WAN_IPCONNECTION_IDX.$IPCONN_CONN_EXTIPADDR_IDX; let WAN_IPCONN_FIELD_MAX++
+IPCONN_CONN_NETMASK_IDX=$WAN_IPCONN_FIELD_MAX; IPCONN_CONN_NETMASK=$WAN_IPCONNECTION_IDX.$IPCONN_CONN_NETMASK_IDX; let WAN_IPCONN_FIELD_MAX++
+IPCONN_CONN_MACADDR_IDX=$WAN_IPCONN_FIELD_MAX; IPCONN_CONN_MACADDR=$WAN_IPCONNECTION_IDX.$IPCONN_CONN_MACADDR_IDX; let WAN_IPCONN_FIELD_MAX++
+IPCONN_CONN_TRAFFIC_IDX=$WAN_IPCONN_FIELD_MAX; IPCONN_CONN_TRAFFIC=$WAN_IPCONNECTION_IDX.$IPCONN_CONN_TRAFFIC_IDX; #let WAN_IPCONN_FIELD_MAX++
+#当前WAN_IPCONN_FIELD_MAX=7
+
+
+IP_TRAFFIC_FIELD_MAX=1
+IP_TRAFFIC_OUTGOINGSIZE_IDX=$IP_TRAFFIC_FIELD_MAX;IP_TRAFFIC_OUTGOINGSIZE=$IPCONN_CONN_TRAFFIC.$IP_TRAFFIC_OUTGOINGSIZE_IDX;let IP_TRAFFIC_FIELD_MAX++
+IP_TRAFFIC_INCOMINGSIZE_IDX=$IP_TRAFFIC_FIELD_MAX;IP_TRAFFIC_INCOMINGSIZE=$IPCONN_CONN_TRAFFIC.$IP_TRAFFIC_INCOMINGSIZE_IDX;let IP_TRAFFIC_FIELD_MAX++
+IP_TRAFFIC_OUTGOINGPACKET_IDX=$IP_TRAFFIC_FIELD_MAX;IP_TRAFFIC_OUTGOINGPACKET=$IPCONN_CONN_TRAFFIC.$IP_TRAFFIC_OUTGOINGPACKET_IDX;let IP_TRAFFIC_FIELD_MAX++
+IP_TRAFFIC_INCOMINGPACKET_IDX=$IP_TRAFFIC_FIELD_MAX;IP_TRAFFIC_INCOMINGPACKET=$IPCONN_CONN_TRAFFIC.$IP_TRAFFIC_INCOMINGPACKET_IDX;let IP_TRAFFIC_FIELD_MAX++
+IP_TRAFFIC_OUTGOINGERRORS_IDX=$IP_TRAFFIC_FIELD_MAX;IP_TRAFFIC_OUTGOINGERRORS=$IPCONN_CONN_TRAFFIC.$IP_TRAFFIC_OUTGOINGERRORS_IDX;let IP_TRAFFIC_FIELD_MAX++
+#当前IP_TRAFFIC_FIELD_MAX=6
+IP_TRAFFIC_INCOMINGERRORS_IDX=$IP_TRAFFIC_FIELD_MAX;IP_TRAFFIC_INCOMINGERRORS=$IPCONN_CONN_TRAFFIC.$IP_TRAFFIC_INCOMINGERRORS_IDX;let IP_TRAFFIC_FIELD_MAX++
+IP_TRAFFIC_OUTGOINGOVERS_IDX=$IP_TRAFFIC_FIELD_MAX;IP_TRAFFIC_OUTGOINGOVERS=$IPCONN_CONN_TRAFFIC.$IP_TRAFFIC_OUTGOINGOVERS_IDX;let IP_TRAFFIC_FIELD_MAX++
+IP_TRAFFIC_INCOMINGOVERS_IDX=$IP_TRAFFIC_FIELD_MAX;IP_TRAFFIC_INCOMINGOVERS=$IPCONN_CONN_TRAFFIC.$IP_TRAFFIC_INCOMINGOVERS_IDX;let IP_TRAFFIC_FIELD_MAX++
+IP_TRAFFIC_OUTGOINGDROPS_IDX=$IP_TRAFFIC_FIELD_MAX;IP_TRAFFIC_OUTGOINGDROPS=$IPCONN_CONN_TRAFFIC.$IP_TRAFFIC_OUTGOINGDROPS_IDX;let IP_TRAFFIC_FIELD_MAX++
+IP_TRAFFIC_INCOMINGDROPS_IDX=$IP_TRAFFIC_FIELD_MAX;IP_TRAFFIC_INCOMINGDROPS=$IPCONN_CONN_TRAFFIC.$IP_TRAFFIC_INCOMINGDROPS_IDX;#let IP_TRAFFIC_FIELD_MAX++
+#当前IP_TRAFFIC_FIELD_MAX=10
+
+#type: string, integer64,counter64,integer,counter,octet,opaque,gauge,objectid,timetick,ipaddress,
+DECLARE_FUNC_MAP WANDEV_IPCONN_FUNC_MAP $IPCONN_CONN_NAME_IDX "wan_ipconn_get_connname" "" ""
+DECLARE_FUNC_MAP WANDEV_IPCONN_FUNC_MAP $IPCONN_CONN_TYPE_IDX "wan_ipconn_get_conntype" "" ""
+DECLARE_FUNC_MAP WANDEV_IPCONN_FUNC_MAP $IPCONN_CONN_STATUS_IDX "wan_ipconn_get_connstatus" "" ""
+DECLARE_FUNC_MAP WANDEV_IPCONN_FUNC_MAP $IPCONN_CONN_EXTIPADDR_IDX "wan_ipconn_get_connextip" "" "ipaddress"
+DECLARE_FUNC_MAP WANDEV_IPCONN_FUNC_MAP $IPCONN_CONN_NETMASK_IDX "wan_ipconn_get_connnetmask" "" "ipaddress"
+DECLARE_FUNC_MAP WANDEV_IPCONN_FUNC_MAP $IPCONN_CONN_MACADDR_IDX "wan_ipconn_get_connnetmacaddr" "" ""
+
+DECLARE_FUNC_MAP WANDEV_IPTRAFFIC_FUNC_MAP $IP_TRAFFIC_OUTGOINGSIZE_IDX "wan_iptraffic_get_traffic" "" "integer"
+DECLARE_FUNC_MAP WANDEV_IPTRAFFIC_FUNC_MAP $IP_TRAFFIC_INCOMINGSIZE_IDX "wan_iptraffic_get_traffic" "" "integer"
+DECLARE_FUNC_MAP WANDEV_IPTRAFFIC_FUNC_MAP $IP_TRAFFIC_OUTGOINGPACKET_IDX "wan_iptraffic_get_traffic" "" "integer"
+DECLARE_FUNC_MAP WANDEV_IPTRAFFIC_FUNC_MAP $IP_TRAFFIC_INCOMINGPACKET_IDX "wan_iptraffic_get_traffic" "" "integer"
+DECLARE_FUNC_MAP WANDEV_IPTRAFFIC_FUNC_MAP $IP_TRAFFIC_OUTGOINGERRORS_IDX "wan_iptraffic_get_traffic" "" "integer"
+DECLARE_FUNC_MAP WANDEV_IPTRAFFIC_FUNC_MAP $IP_TRAFFIC_INCOMINGERRORS_IDX "wan_iptraffic_get_traffic" "" "integer"
+DECLARE_FUNC_MAP WANDEV_IPTRAFFIC_FUNC_MAP $IP_TRAFFIC_OUTGOINGOVERS_IDX "wan_iptraffic_get_traffic" "" "integer"
+DECLARE_FUNC_MAP WANDEV_IPTRAFFIC_FUNC_MAP $IP_TRAFFIC_INCOMINGOVERS_IDX "wan_iptraffic_get_traffic" "" "integer"
+DECLARE_FUNC_MAP WANDEV_IPTRAFFIC_FUNC_MAP $IP_TRAFFIC_OUTGOINGDROPS_IDX "wan_iptraffic_get_traffic" "" "integer"
+DECLARE_FUNC_MAP WANDEV_IPTRAFFIC_FUNC_MAP $IP_TRAFFIC_INCOMINGDROPS_IDX "wan_iptraffic_get_traffic" "" "integer"
+
+
+
+function entry_execute_method_wan(){
+    case "$1" in
+		$WANDevice|		\
+		$WANDevice.*)	
+			#调用格式：<模块OID> <读OID值函数> <读下一个OID值函数> <写OID值函数>
+			#<写OID值函数>：当缺省时表示该模块只读
+			prepare_execute_method $WANDevice wandevice_get_oid wandevice_getnext_oid wandevice_set_oid
+		return 0
+		;;
+	esac
+	return 1
+}
+
+wan_device_get_interface_maps() {
+	#should return a list like this: "<interface1>:<instance1>:<protocol>:<default interface? 1 : 0> <interface2>:<instance>:<protocol>:<default interface? 1 : 0>"
+#	echo "mng:1:IP:1 wan:2:PPP:0"
+	local inst=1
+	local isdef=1
+	local maps
+	local cnt=1
+	for m in $WAN_DEVICES; do
+		$UCI_GET network.${m} >/dev/null && {
+			#判断/etc/config/network中是否定义有config interface '5g'、'modem'、...
+			[ -n "$maps" ] && maps="${maps} "
+			local ifname=`$UCI_GET network.$m.ifname | tr "." "_"`
+
+			local flag="-"
+			if [ "$ifname" == "$flag" ];then
+				continue
+			fi
+			
+			local devstatus=`ubus call network.device status | tr "." "_"`
+			local up="false"
+			
+			if [ -n "$ifname" ]; then 
+				up=`jsonfilter -s "${devstatus:-{}}" -e "@.$ifname.up"`
+			fi
+			
+			local addr=`ifconfig $ifname | grep "inet addr:" | awk -F " " '{print $2}'| awk -F ':' '{print $2}'`
+			if [ "$up" == "true" ] && [ -n "$addr" ] || [ "$m" == "wan" ]; then
+				echo $m $ifname $up >> /tmp/test
+				maps="${maps}${m}:${inst}:IP:${isdef}"
+				isdef=0
+				let inst++
+			fi
+		}
+	done
+	
+	echo "$maps" 
+
+#        echo "5g:1:IP:1 wan:2:IP:0 modem:3:IP:1"
+#        local ret=`ifconfig | grep qmimux0 | wc -l`
+#        if [[ $ret == 1 ]]; then
+#                echo "qmimux0:1:IP:1 eth0.2:2:IP:0"
+#        else
+#                echo "wwan0:1:IP:1 eth0.2:2:IP:0"
+#        fi
+}
+
+INTERFACE_MAPS=$(wan_device_get_interface_maps)
+
+NUMOF_ITF_ENTRIES=$(echo "$INTERFACE_MAPS" | awk -F ' ' '{print NF}')
+
+
+function wandevice_get_oid(){
+    local oid="$1"
+	local suffix=${1#$WAN_CONNECTION_DEVICE}  #取$的后缀
+    local suffix2=$suffix
+	local handler type
+
+	if [ "$suffix" == "$1" ] ; then
+        :
+	elif [ -z "$suffix" ]; then
+		:
+	else
+        #      WAN_CONNECTION_DEVICE=$WANDevice.1.$WAN_CONNECTION_DEVICE_IDX
+        #      IPCONN_CONN_NAME=$WAN_IPCONNECTION_IDX.$IPCONN_CONN_NAME_IDX
+        #oid:= WAN_CONNECTION_DEVICE.{X}.WAN_IPCONNECTION_IDX.{Y}.0
+        #  X: WAN编号， 1~N
+        #  Y: 字段编号, 1~M，即IPCONN_CONN_NAME_IDX ~ IPCONN_CONN_TRAFFIC_IDX
+        # OID的格式应满足:
+        #  WAN_CONNECTION_DEVICE.[1-N].WAN_IPCONNECTION_IDX.[1-M].0  ,M < IPCONN_CONN_TRAFFIC_IDX
+        #  WAN_CONNECTION_DEVICE.[1-N].WAN_IPCONNECTION_IDX.IPCONN_CONN_TRAFFIC_IDX.[1-K].0
+        #  当前suffix格式应满足:
+        #  [1-N].WAN_IPCONNECTION_IDX.[1-M].0
+        #  [1-N].WAN_IPCONNECTION_IDX.IPCONN_CONN_TRAFFIC_IDX.[1-K].0
+
+        local n1 n2
+        suffix=${suffix#.}   #去掉第一个.
+        nf=$(echo "$suffix" | awk -F '.' '{print NF}')   #取suffix的以.分割后的节点数，如1.2，nf=2
+        #suffix可能的格式有:
+        #1)[1-N]
+        #1)[1-N].WAN_IPCONNECTION_IDX
+        #2)[1-N].WAN_IPCONNECTION_IDX.[1-N]
+        #3)[1-N].WAN_IPCONNECTION_IDX.[1-N].[1-M]
+        n1=${suffix%%.*}        #对应{X},WAN编号
+
+        if [ $nf -gt 1 ]; then
+		    suffix=${suffix#*.}	
+            n2=${suffix%%.*} 
+        fi
+        if [ $nf -gt 2 ]; then
+            suffix=${suffix#*.}	
+            n3=${suffix%%.*} 
+        fi
+        if [ $nf -gt 3 ]; then
+            suffix=${suffix#*.}	
+            n4=${suffix%%.*}
+        fi
+        if [ $nf -gt 4 ]; then
+            suffix=${suffix#*.}	
+            n5=${suffix%%.*}
+        fi
+        if [ "$n3" -eq $IPCONN_CONN_EXTIPADDR_IDX ] || [ "$n3" -eq $IPCONN_CONN_NETMASK_IDX ]; then
+            FIND_READ_FUNC $n3 handler type "$WANDEV_IPCONN_FUNC_MAP"
+            if [ -n "$handler" ] ; then
+                write_response "$oid" $oid
+                write_response "$oid" "$type"
+                local value=`$handler "$n1" "$n3" "$type"`
+                write_response "$oid" "$value"
+                return 0
+            fi
+        elif [ $nf -eq 4 ] ; then
+            #满足格式:1-N].WAN_IPCONNECTION_IDX.[1-N].0
+            FIND_READ_FUNC $n3 handler type "$WANDEV_IPCONN_FUNC_MAP"
+            if [ -n "$handler" ] && [ "$n4" -eq 0 ] ; then
+                write_response "$oid" $oid
+                write_response "$oid" "$type"
+                local value=`$handler "$n1" "$n3" "$type"`
+                write_response "$oid" "$value"
+                return 0
+            fi
+        elif [ $nf -eq 5 ] ; then
+            #满足格式: [1-N].WAN_IPCONNECTION_IDX.IPCONN_CONN_TRAFFIC_IDX.[1-M]
+            FIND_READ_FUNC $n4 handler type "$WANDEV_IPTRAFFIC_FUNC_MAP"
+            if [ "$n3" -eq $IPCONN_CONN_TRAFFIC_IDX ] && [ "$n5" -eq 0 ] && [ -n "$handler" ] ; then
+                write_response "$oid" $oid
+                write_response "$oid" "$type"
+                local value=`$handler "$n1" "$n4" "$type"`
+                write_response "$oid" "$value"
+                return 0
+            fi
+        fi
+
+    fi
+#    write_response "$oid" "$oid"    #echo "$oid"
+#	write_response "$oid" "string" #echo "integer"
+#	write_response "$oid" "$suffix2"  #echo "$value"
+    [ "$PERSIST" == "1" ] && {
+		echo "NONE"
+		return 0
+	}
+    return 1
+}
+
+function wandevice_getnext_oid(){
+    local oid="$1"
+	local suffix=${1#$WAN_CONNECTION_DEVICE}  #取$的后缀
+    local suffix2
+	local nextoid
+
+	if [ "$suffix" == "$1" ] ; then
+        if [ "$oid" = "$WANDevice" ]; then
+            nextoid=$WAN_CONNECTION_DEVICE.1.$WAN_IPCONNECTION_IDX.1.0
+        else
+		    nextoid=""	#NOT FOUND
+        fi
+	elif [ -z "$suffix" ]; then
+		nextoid=$WAN_CONNECTION_DEVICE.1.$WAN_IPCONNECTION_IDX.1.0
+	else
+        #      WAN_CONNECTION_DEVICE=$WANDevice.1.$WAN_CONNECTION_DEVICE_IDX
+        #      IPCONN_CONN_NAME=$WAN_IPCONNECTION_IDX.$IPCONN_CONN_NAME_IDX
+        #oid:= WAN_CONNECTION_DEVICE.{X}.WAN_IPCONNECTION_IDX.{Y}.0
+        #  X: WAN编号， 1~N
+        #  Y: 字段编号, 1~M，即IPCONN_CONN_NAME_IDX ~ IPCONN_CONN_TRAFFIC_IDX
+        # OID的格式应满足:
+        #  WAN_CONNECTION_DEVICE.[1-N].WAN_IPCONNECTION_IDX.[1-M].0  ,M < IPCONN_CONN_TRAFFIC_IDX
+        #  WAN_CONNECTION_DEVICE.[1-N].WAN_IPCONNECTION_IDX.IPCONN_CONN_TRAFFIC_IDX.[1-K].0
+        #  当前suffix格式应满足:
+        #  [1-N].WAN_IPCONNECTION_IDX.[1-M].0
+        #  [1-N].WAN_IPCONNECTION_IDX.IPCONN_CONN_TRAFFIC_IDX.[1-K].0
+
+        local n1 n2
+        suffix=${suffix#.}   #去掉第一个.
+        nf=$(echo "$suffix" | awk -F '.' '{print NF}')   #取suffix的以.分割后的节点数，如1.2，nf=2
+        #suffix可能的格式有:
+        #1)[1-N]
+        #1)[1-N].WAN_IPCONNECTION_IDX
+        #2)[1-N].WAN_IPCONNECTION_IDX.[1-N]
+        #3)[1-N].WAN_IPCONNECTION_IDX.[1-N].[1-M]
+        n1=${suffix%%.*}        #对应{X},WAN编号
+
+        if [ $nf -gt 1 ]; then
+		    suffix=${suffix#*.}	
+            n2=${suffix%%.*} 
+        fi
+        if [ $nf -gt 2 ]; then
+            suffix=${suffix#*.}	
+            n3=${suffix%%.*} 
+        fi
+        if [ $nf -gt 3 ]; then
+            suffix=${suffix#*.}	
+            n4=${suffix%%.*}
+        fi
+        if [ $nf -gt 4 ]; then
+            suffix=${suffix#*.}	
+            n5=${suffix%%.*}
+        fi
+        #echo "##Mic:nf=$nf,n1=$n1,n2=$n2,n3=$n3,n4=$n4,NUMOF_ITF_ENTRIES=$NUMOF_ITF_ENTRIES,WAN_IPCONNECTION_IDX=$WAN_IPCONNECTION_IDX" >>/tmp/debug.log
+        if [ "$nf" -eq 1 ] || [ "$n1" -gt $NUMOF_ITF_ENTRIES ] || [ "$n2" -ne $WAN_IPCONNECTION_IDX ];  then
+            #oid格式满足[1-N]
+            # $n1 > $NUMOF_ITF_ENTRIES  目的是减少后面的判断
+            if [ "$n1" -le $NUMOF_ITF_ENTRIES] && [ "$n2" -eq $WAN_IPCONNECTION_IDX ]; then
+                nextoid=$oid.1.1.0   # -->指向$oid.WAN_IPCONNECTION_IDX.IPCONN_CONN_NAME_IDX.0
+            fi
+        elif [ "$nf" -eq 2 ]; then
+            #suffix满足 [1-N].WAN_IPCONNECTION_IDX
+            #即n2=WAN_IPCONNECTION_IDX
+            nextoid=$oid.1.0     #-->指向$oid.WAN_IPCONNECTION_IDX.IPCONN_CONN_NAME_IDX.0
+        elif [ "$nf" -eq 3 ]; then
+            #suffix满足 [1-N].WAN_IPCONNECTION_IDX.[1-N] , N = IPCONN_CONN_TRAFFIC_IDX
+            # n3=[1-N],其中N=IPCONN_CONN_TRAFFIC_IDX，它为一个集合
+            
+            if [ $n3 -lt $IPCONN_CONN_TRAFFIC_IDX ];then
+                nextoid=$oid.0
+            elif [ $n3 -eq $IPCONN_CONN_TRAFFIC_IDX ]; then
+                nextoid=$oid.1.0   #指向IPCONN_CONN_TRAFFIC的第一个字段
+            fi
+        elif [ "$nf" -eq 4 ]; then
+            #suffix满足:  
+            #1)[1-N].WAN_IPCONNECTION_IDX.[1-N].0   , N < IPCONN_CONN_TRAFFIC_IDX
+            #2)[1-N].WAN_IPCONNECTION_IDX.IPCONN_CONN_TRAFFIC_IDX.[1-M]
+            if [ "$((n3+1))" -eq $IPCONN_CONN_EXTIPADDR_IDX ] ; then
+                nextoid=${oid%.*}
+                nextoid=${nextoid%.*}
+                nextoid=$nextoid.$((n3+1)).$(wan_ipconn_get_connextip $n1)
+            elif [ "$((n3+1))" -eq $IPCONN_CONN_NETMASK_IDX ] ; then
+                nextoid=${oid%.*}
+                nextoid=${nextoid%.*}
+                nextoid=$nextoid.$((n3+1)).$(wan_ipconn_get_connnetmask $n1)    
+            elif [ "$((n3+1))" -lt $IPCONN_CONN_TRAFFIC_IDX ]; then
+                if [ "$n4" -eq 0 ] || [ "$n3" -eq $IPCONN_CONN_NETMASK_IDX ] || [ "$n3" -eq $IPCONN_CONN_EXTIPADDR_IDX ] ; then
+                    nextoid=${oid%.0}
+                    nextoid=${nextoid%.*}
+                    nextoid=$nextoid.$((n3+1)).0
+                fi
+            elif [ "$((n3+1))" -eq $IPCONN_CONN_TRAFFIC_IDX ]; then
+                if [ "$n4" -eq 0 ]; then
+                    nextoid=${oid%.0}
+                    nextoid=${nextoid%.*}
+                    nextoid=$nextoid.$((n3+1)).1.0
+                fi
+            elif [ $n3 -eq $IPCONN_CONN_TRAFFIC_IDX ]; then
+                if [ "$n4" -gt 0 ] && [ "$n4" -le $IP_TRAFFIC_FIELD_MAX ]; then
+                    nextoid=$oid.0
+                fi
+            fi
+        elif [ "$nf" -eq 5 ]; then
+            #suffix满足
+            #1)[1-N].WAN_IPCONNECTION_IDX.IPCONN_CONN_TRAFFIC_IDX.[1-M].0
+            if [ "$n3" -eq "$IPCONN_CONN_TRAFFIC_IDX" ]; then
+                if [ "$n4" -lt $IP_TRAFFIC_FIELD_MAX ]; then
+                    if [ "$n5" -eq 0 ]; then
+                        nextoid=${oid%.0}
+                        nextoid=${nextoid%.*}
+                        nextoid=$nextoid.$((n4+1)).0
+                    fi
+                elif [ "$n4" -eq $IP_TRAFFIC_FIELD_MAX ]; then
+                    if [ "$n5" -eq 0 ] && [ "$n1" -lt $NUMOF_ITF_ENTRIES ]; then
+                        #WAN_CONNECTION_DEVICE.[1-N].WAN_IPCONNECTION_IDX.[1-N]
+                        nextoid=$WAN_CONNECTION_DEVICE.$((n1+1)).$WAN_IPCONNECTION_IDX.1.0
+                    fi
+                fi
+            fi
+        elif [ -n "$n3" ]; then
+            #2)[1-N].WAN_IPCONNECTION_IDX.IPCONN_CONN_TRAFFIC_IDX.[1-M]
+            if [ "$((n3+1))" -eq $IPCONN_CONN_EXTIPADDR_IDX ] ; then
+                nextoid=$WAN_CONNECTION_DEVICE.$n1.$WAN_IPCONNECTION_IDX.$((n3+1)).$(wan_ipconn_get_connextip $n1)
+            elif [ "$((n3+1))" -eq $IPCONN_CONN_NETMASK_IDX ] ; then
+                nextoid=$WAN_CONNECTION_DEVICE.$n1.$WAN_IPCONNECTION_IDX.$((n3+1)).$(wan_ipconn_get_connnetmask $n1)
+            elif [ "$n3" -eq $IPCONN_CONN_NETMASK_IDX ] || [ "$n3" -eq $IPCONN_CONN_EXTIPADDR_IDX ]; then
+                nextoid=$WAN_CONNECTION_DEVICE.$n1.$WAN_IPCONNECTION_IDX.$((n3+1)).0
+            fi
+        fi
+    fi
+    echo "$nextoid"
+    [ -z "$nextoid" ] && return 1
+    return 0
+}
+
+function wandevice_set_oid(){
+    echo "not-writable"
+    return 0
+}
+
+function wan_get_itf_entry(){
+    local idx=$1
+    local i=1
+    for e in $INTERFACE_MAPS; do
+        if [ $i -eq $idx ]; then
+            echo $e
+            return 
+        fi
+        let i++
+    done
+    echo ""
+}
+
+function wan_get_itf_name(){
+    local entry=$(wan_get_itf_entry $*)
+    [ -n "$entry" ]&&{
+        echo ${entry%%:*}
+    }
+    echo ""
+}
+
+function wan_ipconn_get_connname(){
+    #输入参数:
+    #$1: 网卡编号[1-N]
+    #$2: 字段编写[1-M]
+    #$3: 数据类型
+    #INTERFACE_MAPS的格式:'${name1}:${inst1}}:IP:${isdef} ${name2}:${inst2}:IP:{isdef}} ${name3}:${inst3}:IP:${isdef}'
+    local name=$(wan_get_itf_name $*)
+    echo "$name"
+    return 0
+}
+function wan_ipconn_get_conntype(){
+    local ifname=$(wan_get_itf_name $*)
+    [ -n "$ifname" ] && {
+        local type=`$UCI_GET network.$ifname.type`
+	    if [ "$type" == "bridge" ]; then
+		    echo "IP_Bridged"
+	    else
+		    echo "IP_Routed"
+	    fi
+    }
+    return 0
+}
+
+function wan_ipconn_get_connstatus(){
+	
+    local iface=$(wan_get_itf_name $*)
+    [ -z "$iface" ] && {
+        echo "Disconnected"
+        return 0
+    }
+    local ifname=`$UCI_GET network.$iface.ifname | tr "." "_"`
+    local devstatus=`ubus call network.device status | tr "." "_"`
+    local up=`jsonfilter -s "${devstatus:-{}}" -e "@.$ifname.up"` 
+	local ipaddr=$(wan_ipconn_get_connextip $*)	
+	if [ "$ipaddr" != "0.0.0.0" ] && [ "$up" == "true" ] ; then
+		echo "Connected"
+	else
+		echo "Disconnected"
+	fi
+    return 0
+}
+
+wan_ipconn_check_connstatus(){
+	echo "???" >> /tmp/test
+    local iface=$1
+	echo "iface:$iface" >> /tmp/test
+    [ -z "$iface" ] && {
+        echo "Disconnected"
+        return 0
+    }
+    local ifname=`$UCI_GET network.$iface.ifname | tr "." "_"`
+    local devstatus=`ubus call network.device status | tr "." "_"`
+    local up=`jsonfilter -s "${devstatus:-{}}" -e "@.$ifname.up"` 
+	local ipaddr=$(wan_ipconn_get_connextip $*)	
+	if [ "$ipaddr" != "0.0.0.0" ] && [ "$up" == "true" ] ; then
+		echo "Connected"
+	else
+		echo "Disconnected"
+	fi
+    return 0
+}
+
+function wan_ipconn_get_connextip(){
+	local iface=$(wan_get_itf_name $*)
+    [ -z "$iface" ] && {
+        echo "0.0.0.0"
+        return 0
+    }
+    local ifname=`$UCI_GET network.$iface.ifname`
+    if [ -n "$ifname" ]; then
+        local addr=`ifconfig $ifname | grep "inet addr:" | awk -F " " '{print $2}'| awk -F ':' '{print $2}'`      
+	    echo ${addr:-0.0.0.0}
+    else                                                                                                       
+        echo "0.0.0.0"
+    fi
+    return 0
+}
+
+function wan_ipconn_get_connnetmask(){
+    local iface=$(wan_get_itf_name $*)
+    [ -z "$iface" ] && {
+        echo "255.255.255.255"
+        return 0
+    }
+	local ifname=`$UCI_GET network.$iface.ifname`
+	if [ -n "$ifname" ]; then
+		local mask=`ifconfig $ifname | grep "Mask:" | awk -F "Mask:" '{print $2}'`
+		echo ${mask:-255.255.255.255}
+	else
+		echo "255.255.255.255"
+	fi
+    return 0
+}
+function wan_ipconn_get_connnetmacaddr(){
+    local iface=$(wan_get_itf_name $*)
+    [ -z "$iface" ] && {
+        echo "00:00:00:00:00:00"
+        return 0
+    }
+	local ifname=`$UCI_GET network.$iface.ifname | tr "." "_"`
+        local devstatus=`ubus call network.device status | tr "." "_"`
+	local maddr=`jsonfilter -s "${devstatus:-{}}" -e "@.$ifname.macaddr"`
+	echo ${maddr:-00:00:00:00:00:00}
+    return 0
+}
+
+function wan_iptraffic_get_traffic(){
+    #输入参数:
+    #$1: 网卡编号[1-N]
+    #$2: 字段编写[1-M]
+    #$3: 数据类型
+
+    local iface=$(wan_get_itf_name $*)
+    [ -z "$iface" ] && {
+        echo 0
+        return 0
+    }
+    local devname=`$UCI_GET network.$iface.ifname`
+    case $2 in
+        $IP_TRAFFIC_OUTGOINGSIZE_IDX)
+	        local tx=`ifconfig $devname | grep "TX bytes:" | awk -F "TX bytes:" '{print $2}'|awk -F ' ' '{print $1} '` 
+	        echo ${tx:-0}
+        ;;
+        $IP_TRAFFIC_INCOMINGSIZE_IDX)
+            local rx=`ifconfig $devname | grep "RX bytes:" | awk -F "RX bytes:" '{print $2}'|awk -F ' ' '{print $1} '` 
+            echo ${rx:-0}
+        ;;
+        $IP_TRAFFIC_OUTGOINGPACKET_IDX)
+            local x=`ifconfig $devname | grep "TX packets:" | awk -F "TX packets:" '{print $2}'|awk -F ' ' '{print $1} '` 
+            echo ${x:-0}
+        ;;
+        $IP_TRAFFIC_INCOMINGPACKET_IDX)
+            local x=`ifconfig $devname | grep "RX packets:" | awk -F "RX packets:" '{print $2}'|awk -F ' ' '{print $1} '`
+            echo ${x:-0}
+        ;;
+        $IP_TRAFFIC_OUTGOINGERRORS_IDX)
+            local x=`ifconfig $devname | grep "TX packets:" | awk -F "errors:" '{print $2}'|awk -F ' ' '{print $1} '`
+            echo ${x:-0}
+        ;;
+        $IP_TRAFFIC_INCOMINGERRORS_IDX)
+            local x=`ifconfig $devname | grep "RX packets:" | awk -F "errors:" '{print $2}'|awk -F ' ' '{print $1} '` 
+            echo ${x:-0}
+        ;;
+        $IP_TRAFFIC_OUTGOINGOVERS_IDX)
+            local x=`ifconfig $devname | grep "TX packets:" | awk -F "overruns:" '{print $2}'|awk -F ' ' '{print $1} '`
+            echo ${x:-0}
+        ;;
+        $IP_TRAFFIC_INCOMINGOVERS_IDX)
+            local x=`ifconfig $devname | grep "RX packets:" | awk -F "overruns:" '{print $2}'|awk -F ' ' '{print $1} '` 
+            echo ${x:-0}
+        ;;
+        $IP_TRAFFIC_OUTGOINGDROPS_IDX)
+            local x=`ifconfig $devname | grep "TX packets:" | awk -F "dropped:" '{print $2}'|awk -F ' ' '{print $1} '`
+            echo ${x:-0}
+        ;;
+        $IP_TRAFFIC_INCOMINGDROPS_IDX)
+            local x=`ifconfig $devname | grep "RX packets:" | awk -F "dropped:" '{print $2}'|awk -F ' ' '{print $1} '` 
+            echo ${x:-0}
+        ;;
+        *)
+            echo 0
+        ;;
+    esac
+    return 0
+}

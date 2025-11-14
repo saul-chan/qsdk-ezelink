@@ -1,0 +1,47 @@
+#!/bin/sh
+#
+#Simcom module dialing script
+#Software version V1.0.1
+#
+
+board_name=$(cat /tmp/sysinfo/board_name)
+if [ -z "$board_name" ] || [ "$board_name" != "ap-cp01-c3" ];then
+	exit 0
+fi
+#############################################
+#											#
+#				进入主函数					#
+#											#
+#############################################
+while [ 1 ]
+do
+	ifname=$(route -n | grep UG | sed -n 1p | awk -F ' ' '{print$NF}')
+	if [ -z "$ifname" ];then
+		islink=$(uci -q get system.online.mode)
+		if [ "$islink" == "link" ];then
+			uci set system.online.mode='none'
+			uci commit system
+			/etc/init.d/led restart
+		fi
+	else
+		islink=$(uci -q get system.online.mode)
+		if [ "$islink" == "none" ];then
+			uci set system.online.mode='link'
+			uci commit system
+			/etc/init.d/led restart
+		fi
+	fi
+	ifname_pre=$(uci -q get system.online.dev)
+	[ -z "$ifname_pre" ] && ifname_pre=""
+	if [ -n "$ifname" ] && [ "$ifname" != "$ifname_pre" ];then
+		uci set system.online.dev="$ifname"
+		uci commit system
+		/etc/init.d/led restart
+	fi
+	sleep 3s
+done
+
+	
+
+
+

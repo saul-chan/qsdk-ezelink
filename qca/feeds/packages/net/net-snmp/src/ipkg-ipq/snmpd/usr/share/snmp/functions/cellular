@@ -1,0 +1,414 @@
+#!/bin/sh
+#	Author:Mic
+
+#将模块链到一起
+DECLARE $CELLULAR entry_execute_method_cellular
+
+CELLULAR_FIELD_MAX=1
+MODEM_ENABLE_IDX=$CELLULAR_FIELD_MAX;MODEM_ENABLE=$CELLULAR.$MODEM_ENABLE_IDX;        let CELLULAR_FIELD_MAX++
+MODEM_APN_IDX=$CELLULAR_FIELD_MAX;      MODEM_APN=$CELLULAR.$MODEM_APN_IDX;           let CELLULAR_FIELD_MAX++
+MODEM_USERNAME_IDX=$CELLULAR_FIELD_MAX; MODEM_USERNAME=$CELLULAR.$MODEM_USERNAME_IDX; let CELLULAR_FIELD_MAX++
+MODEM_PASSWORD_IDX=$CELLULAR_FIELD_MAX; MODEM_PASSWORD=$CELLULAR.$MODEM_PASSWORD_IDX; let CELLULAR_FIELD_MAX++
+MODEM_AUTH_IDX=$CELLULAR_FIELD_MAX; MODEM_AUTH=$CELLULAR.$MODEM_AUTH_IDX;             let CELLULAR_FIELD_MAX++
+MODEM_IPTYPE_IDX=$CELLULAR_FIELD_MAX;   MODEM_IPTYPE=$CELLULAR.$MODEM_IPTYPE_IDX;     let CELLULAR_FIELD_MAX++
+MODEM_SERVERTYPE_IDX=$CELLULAR_FIELD_MAX;MODEM_SERVERTYPE=$CELLULAR.$MODEM_SERVERTYPE_IDX;  let CELLULAR_FIELD_MAX++
+MODEM_IMEI_IDX=$CELLULAR_FIELD_MAX;     MODEM_IMEI=$CELLULAR.$MODEM_IMEI_IDX;         let CELLULAR_FIELD_MAX++
+MODEM_IMSI_IDX=$CELLULAR_FIELD_MAX;     MODEM_IMSI=$CELLULAR.$MODEM_IMSI_IDX;         let CELLULAR_FIELD_MAX++
+MODEM_CPIN_IDX=$CELLULAR_FIELD_MAX;     MODEM_CPIN=$CELLULAR.$MODEM_CPIN_IDX;         let CELLULAR_FIELD_MAX++
+MODEM_COPS_IDX=$CELLULAR_FIELD_MAX;     MODEM_COPS=$CELLULAR.$MODEM_COPS_IDX;         let CELLULAR_FIELD_MAX++
+MODEM_CPSI_IDX=$CELLULAR_FIELD_MAX;     MODEM_CPSI=$CELLULAR.$MODEM_CPSI_IDX;         let CELLULAR_FIELD_MAX++
+MODEM_BAND_IDX=$CELLULAR_FIELD_MAX;     MODEM_BAND=$CELLULAR.$MODEM_BAND_IDX;         let CELLULAR_FIELD_MAX++
+MODEM_CSQ_IDX=$CELLULAR_FIELD_MAX;      MODEM_CSQ=$CELLULAR.$MODEM_CSQ_IDX;           let CELLULAR_FIELD_MAX++
+MODEM_CESQ_IDX=$CELLULAR_FIELD_MAX;     MODEM_CESQ=$CELLULAR.$MODEM_CESQ_IDX;         let CELLULAR_FIELD_MAX++
+MODEM_RSRP_IDX=$CELLULAR_FIELD_MAX;     MODEM_RSRP=$CELLULAR.$MODEM_RSRP_IDX;         let CELLULAR_FIELD_MAX++
+MODEM_RSRQ_IDX=$CELLULAR_FIELD_MAX;     MODEM_RSRQ=$CELLULAR.$MODEM_RSRQ_IDX;         let CELLULAR_FIELD_MAX++
+MODEM_RSSI_IDX=$CELLULAR_FIELD_MAX;     MODEM_RSSI=$CELLULAR.$MODEM_RSSI_IDX;         let CELLULAR_FIELD_MAX++
+MODEM_SVAL_IDX=$CELLULAR_FIELD_MAX;     MODEM_SVAL=$CELLULAR.$MODEM_SVAL_IDX;         let CELLULAR_FIELD_MAX++
+MODEM_CEREG_IDX=$CELLULAR_FIELD_MAX;    MODEM_CEREG=$CELLULAR.$MODEM_CEREG_IDX;       let CELLULAR_FIELD_MAX++
+MODEM_CGREG_IDX=$CELLULAR_FIELD_MAX;    MODEM_CGREG=$CELLULAR.$MODEM_CGREG_IDX;       let CELLULAR_FIELD_MAX++
+MODEM_C5GREG_IDX=$CELLULAR_FIELD_MAX;   MODEM_C5GREG=$CELLULAR.$MODEM_C5GREG_IDX;     let CELLULAR_FIELD_MAX++
+MODEM_DIAL_IDX=$CELLULAR_FIELD_MAX;     MODEM_DIAL=$CELLULAR.$MODEM_DIAL_IDX;         let CELLULAR_FIELD_MAX++
+MODEM_FLIGHT_IDX=$CELLULAR_FIELD_MAX;   MODEM_FLIGHT=$CELLULAR.$MODEM_FLIGHT_IDX;     let CELLULAR_FIELD_MAX++
+
+[ -z "$UCI_GET_VARSTATE" ] &&{
+	UCI_GET_VARSTATE="/sbin/uci -q ${UCI_CONFIG_DIR:+-c $UCI_CONFIG_DIR} -P /var/state get"
+}
+
+[ -z "$UCI_SET_VARSTATE" ] && {
+	UCI_SET_VARSTATE="/sbin/uci -q ${UCI_CONFIG_DIR:+-c $UCI_CONFIG_DIR} -P /var/state set"
+}
+
+function entry_execute_method_cellular(){
+	case "$1" in
+		$CELLULAR|		\
+		$CELLULAR.*)	
+			#调用格式：<模块OID> <读OID值函数> <读下一个OID值函数> <写OID值函数>
+			#<写OID值函数>：当缺省时表示该模块只读
+			prepare_execute_method $CELLULAR cellular_get_oid cellular_getnext_oid cellular_set_oid
+		return 0
+		;;
+	esac
+	return 1
+}
+
+function get_modem_option_val(){                                                                        
+	local option=$1                                                                                 
+#local varname=$(echo "\$$option")
+#local oldval=$(eval expr $varname)
+#[ -z "$oldval" ] && {
+	local val=$(uci -q get modem.$option)
+	echo "$val"                                                                                     
+#export -n -- "${1}=$val"
+#syslogger "+++++++++++++++++++++++++++++ ${1}=$val +++++++++++++++++++++++++"
+#} || {
+#syslogger "++++++++++++++++++++++++++++ use oldval=$oldval +++++++++++++++++"
+#	echo "$oldval"
+#}
+} 
+
+function set_modem_option_val(){
+	local option=$1
+	local val=$2
+	if [ -n "$val" ]; then
+		uci -q set $option="$val"
+	else
+		uci -q delete modem.$option
+	fi 
+	$UCI_COMMIT modem	
+}
+
+cellular_get(){
+	local val=`$UCI_GET_VARSTATE $1`
+	echo ${val:-$2}
+}
+
+cellular_iface_get_IMEI(){
+	local imei=$(cellular_get snmpd.general.IMEI "")
+	[ -z "$imei" ] && {		
+		imei=$(cat /tmp/SIM 2>/dev/null | grep +IMEI | awk '{print $2}')
+		[ -n "$imsi" ] && $UCI_SET_VARSTATE snmpd.general.IMEI="$imei"
+	}
+	echo ${imei:-""}
+}
+
+cellular_iface_get_IMSI(){
+	local imsi=$(cellular_get snmpd.general.IMSI "")
+	[ -z "$imsi" ] && {
+#		imsi=$(cat $output_file 2>/dev/null | grep -m 1 "+IMSI:" | awk -F ": " '{print$2}')
+		imsi=$(cat /tmp/SIM 2>/dev/null | grep +IMSI | awk '{print $2}')
+		[ -n "$imsi" ] && $UCI_SET_VARSTATE snmpd.general.IMSI="$imsi"
+	}
+	echo ${imsi:-""}
+}
+
+cellular_iface_get_CPIN(){
+	local cpin=$(cellular_get snmpd.general.CPIN "")
+	[ -z "$cpin" ] && {
+		imsi=$(cat /tmp/SIM 2>/dev/null | grep +CPIN | awk '{print $2}')
+		[ -n "$cpin" ] && $UCI_SET_VARSTATE snmpd.general.CPIN="$cpin"
+	}
+	echo ${cpin:-""}
+}
+
+cellular_iface_get_COPS(){
+#	local cops=$(cat $output_file 2>/dev/null | grep -m 1 "+COPS:" | awk -F ": " '{print$2}')
+	local cops=$(cat /tmp/SIM 2>/dev/null | grep +COPS | awk '{print $2}')
+	if [ -n "$cops" ]; then
+		$UCI_SET_VARSTATE snmpd.general.COPS="$cops"
+	else
+		cops=$(cellular_get snmpd.general.COPS)
+	fi
+	echo ${cops:-""}
+}
+
+cellular_iface_get_CPSI(){
+#	local cpsi=$(cat $output_file 2>/dev/null | grep -m 1 "+CPSI:" | awk -F ": " '{print$2}')
+	local cpsi=$(cat /tmp/SIM 2>/dev/null | grep +CPSI | awk '{print $2}')
+	if [ -n "$cpsi" ]; then
+		$UCI_SET_VARSTATE snmpd.general.CPSI="$cpsi"
+	else
+		cpsi=$(cellular_get snmpd.general.CPSI)
+	fi
+	echo ${cpsi:-""}
+}
+
+cellular_iface_get_BAND(){
+	local band=$(cat /tmp/SIM 2>/dev/null | grep +BAND | awk '{print $2}')
+	if [ -n "$band" ]; then
+		$UCI_SET_VARSTATE snmpd.general.BAND="$band"
+	else
+		band=$(cellular_get snmpd.general.BAND)
+	fi
+	echo ${band:-""}
+}
+
+cellular_iface_get_RSRP(){
+#	local rsrp=$(cat $output_file 2>/dev/null | grep -m 1 "+RSRP:" | awk -F ": " '{print$2}')
+	local rsrp=$(cat /tmp/SIM 2>/dev/null | grep +RSRP | awk '{print $2}')
+	if [ -n "$rsrp" ]; then
+		$UCI_SET_VARSTATE snmpd.general.RSRP="$rsrp"
+	else
+		rsrp=$(cellular_get snmpd.general.RSRP)
+	fi
+	echo ${rsrp:-"255"}		#TODO:需要结合模组文档，需要判断读不到rsrp时，返回255是否合适
+}
+
+cellular_iface_get_RSRQ(){
+#	local rsrq=$(cat $output_file 2>/dev/null | grep -m 1 "+RSRQ:" | awk -F ": " '{print$2}')
+	local rsrq=$(cat /tmp/SIM 2>/dev/null| grep +RSRQ | awk '{print $2}')
+	if [ -n "$rsrq" ]; then
+		$UCI_SET_VARSTATE snmpd.general.RSRQ="$rsrq"
+	else
+		rsrq=$(cellular_get snmpd.general.RSRQ)
+	fi
+	echo ${rsrq:-"255"}		#TODO:需要结合模组文档，需要判断读不到rsrp时，返回255是否合适
+}
+
+cellular_iface_get_RSSI(){
+#	local rssi=$(cat $output_file 2>/dev/null | grep -m 1 "+RSSI:" | awk -F ": " '{print$2}')
+	local rssi=$(cat /tmp/SIM 2>/dev/null| grep +RSSI | awk '{print $2}')
+	if [ -n "$rssi" ]; then
+		$UCI_SET_VARSTATE snmpd.general.RSSI="$rssi"
+	else
+		rssi=$(cellular_get snmpd.general.RSSI)
+	fi
+	echo ${rssi:-"-140"}   #TODO:需要结合模组文档，判断默认值-140dBm是否正确
+}
+
+cellular_iface_get_CSQ(){
+	local csq=$(cat /tmp/SIM 2>/dev/null | grep +CSQ | awk '{print $2}')
+	echo ${csq:-"99"}
+}
+
+cellular_iface_get_CESQ(){
+	local cesq=$(cat /tmp/SIM 2>/dev/null | grep +CESQ | awk '{print $2}')
+	echo ${cesq:-"99"}
+}
+
+cellular_iface_get_SVAL(){
+#	local sval=$(cat $output_file 2>/dev/null | grep -m 1 "+SVAL:" | awk -F ": " '{print$2}')
+	local sval=$(cat /tmp/SIM 2>/dev/null | grep +SVAL | awk '{print $2}')
+	echo ${sval:-"0"}
+}
+
+cellular_iface_get_CxREG(){
+	local m=${1:-"5G"}
+#	local val=$(cat $output_file 2>/dev/null | grep -m 1 "+$m:" | awk -F ": " '{print$2}')
+	local val=$(cat /tmp/SIM 2>/dev/null | grep -m 1 "+$m" | awk '{print $2}')
+	echo ${val:-""}
+}
+
+function cellular_get_oid(){
+	local oid="$1"
+	local val
+	write_response "$oid" "$oid"
+#   读OID的规则：最后一个节点值为0时表是该参数是标量
+#              最后一个节点大于0时表示该参数是列表量，相当于数据库某条记录的某列参数。
+syslogger "##### cellular_get_oid oid=$oid MODEM_ENABLE=$MODEM_ENABLE"
+	case "$oid" in
+		$MODEM_ENABLE.0)
+			val=$(get_modem_option_val SIM.enable)
+			write_response "$oid" "integer"
+			write_response "$oid" "${val:-0}"
+		;;
+		$MODEM_APN.0)
+			val=$(get_modem_option_val SIM.apn)
+			write_response "$oid" "string"
+			write_response "$oid" "$val"
+		;;
+        $MODEM_USERNAME.0)
+            val=$(get_modem_option_val SIM.username)
+			write_response "$oid" "string"
+			write_response "$oid" "$val"
+        ;;
+        $MODEM_PASSWORD.0)
+            val=$(get_modem_option_val SIM.password)
+			write_response "$oid" "string"
+			write_response "$oid" "$val"
+        ;;
+        $MODEM_AUTH.0)
+            val=$(get_modem_option_val SIM.auth_type)
+			write_response "$oid" "string"
+			write_response "$oid" "$val"
+        ;;
+		$MODEM_IPTYPE.0)
+			val=$(get_modem_option_val SIM.ipv4v6)
+			write_response "$oid" "string"
+			write_response "$oid" "$val"
+		;;
+		$MODEM_SERVERTYPE.0)
+			val=$(get_modem_option_val SIM.smode)
+			write_response "$oid" "integer"
+			write_response "$oid" "$val"
+		;;                                               
+		$MODEM_IMEI.0)
+			val=$(cellular_iface_get_IMEI)
+			write_response "$oid" "string"
+			write_response "$oid" "${val}"
+		;;
+		$MODEM_IMSI.0)
+			val=$(cellular_iface_get_IMSI)
+			write_response "$oid" "string"
+			write_response "$oid" "$val"
+		;;
+        $MODEM_CPIN.0)
+			val=$(cellular_iface_get_CPIN)
+			write_response "$oid" "string"
+			write_response "$oid" "$val"
+        ;;
+        $MODEM_COPS.0)
+			val=$(cellular_iface_get_COPS)
+			write_response "$oid" "string"
+			write_response "$oid" "$val"
+        ;;
+        $MODEM_CPSI.0)
+			val=$(cellular_iface_get_CPSI)
+			write_response "$oid" "string"
+			write_response "$oid" "$val"
+        ;;
+        $MODEM_BAND.0)
+			val=$(cellular_iface_get_BAND)
+			write_response "$oid" "string"
+			write_response "$oid" "$val"
+        ;;
+        $MODEM_CSQ.0)
+			val=$(cellular_iface_get_CSQ)
+			write_response "$oid" "integer"
+			write_response "$oid" "$val"
+        ;;
+        $MODEM_CESQ.0)
+			val=$(cellular_iface_get_CESQ)
+			write_response "$oid" "integer"
+			write_response "$oid" "$val"
+        ;;
+        $MODEM_RSRP.0)
+			val=$(cellular_iface_get_RSRP)
+			write_response "$oid" "integer"
+			write_response "$oid" "$val"
+        ;;
+        $MODEM_RSRQ.0)
+			val=$(cellular_iface_get_RSRQ)
+			write_response "$oid" "integer"
+			write_response "$oid" "$val"
+        ;;
+        $MODEM_RSSI.0)
+			val=$(cellular_iface_get_RSSI)
+			write_response "$oid" "integer"
+			write_response "$oid" "$val"
+        ;;
+        $MODEM_SVAL.0)
+			val=$(cellular_iface_get_SVAL)
+			write_response "$oid" "integer"
+			write_response "$oid" "$val"
+        ;;
+        $MODEM_CEREG.0)
+			val=$(cellular_iface_get_CxREG CEREG)
+			write_response "$oid" "string"
+			write_response "$oid" "$val"
+        ;;
+        $MODEM_CGREG.0)
+			val=$(cellular_iface_get_CxREG CGREG)
+			write_response "$oid" "string"
+			write_response "$oid" "$val"
+        ;;
+        $MODEM_C5GREG.0)
+			val=$(cellular_iface_get_CxREG C5GREG)
+			write_response "$oid" "string"
+			write_response "$oid" "$val"
+        ;;
+        $MODEM_DIAL.0)
+			val=$(cellular_get snmpd.general.dialstate)
+
+			write_response "$oid" "string"
+			write_response "$oid" ${val:-"-"}
+        ;;
+        $MODEM_FLIGHT.0)
+			val=$(cellular_get snmpd.general.flightstate)
+
+			write_response "$oid" "string"
+			write_response "$oid" ${val:-"-"}
+        ;;
+		*)
+			write_response "$oid" "string"
+			write_response "$oid" "act=GET oid=$oid fail"
+		;;
+	esac
+}
+
+function cellular_getnext_oid(){
+	local oid=$1
+    local suffix=${1#$CELLULAR}
+	local nextoid
+	syslogger "##### cellular_getnext_oid oid=$oid suffix=$suffix"
+    if [ "$suffix" == "$1" ] ; then
+		nextoid=""	#NOT FOUND
+	elif [ -z "$suffix" ]; then
+		nextoid=$MODEM_ENABLE.0
+	else
+		local n1 n2 n3 nf
+		suffix=${suffix#.}
+		nf=$(echo "$suffix" | awk -F '.' '{print NF}')
+		n1=${suffix%%.*}
+		n2=${suffix#*.}	; n3=${n2#*.}; n2=${n2%%.*}
+		syslogger "#### cellular_getnext_oid nf=$nf n1=$n1 n2=$n2 CELLULAR_FIELD_MAX=$CELLULAR_FIELD_MAX"		
+		case "$nf" in
+			1)
+				#case: $CELLULAR.[1-24] == > $CELLULAR.[1-24].0 or ''
+				if [ "$((n1+1))" -lt "$CELLULAR_FIELD_MAX" ]; then
+					nextoid=$CELLULAR.$n1.0	
+				fi
+			;;
+			2)
+				#case: $CELLULAR.[1-24].0 ==> $CELLULAR.[2-24].0 or ''
+				if [ "$((n1+1))" -lt "$CELLULAR_FIELD_MAX" ] && [ "$n2" -eq 0 ]; then
+					nextoid=$CELLULAR.$(($n1+1)).0	
+				fi
+			;;
+		esac
+	fi
+	echo "$nextoid"
+	[ -n "$nextoid" ] && return 0
+	return 1
+}
+
+function cellular_set_oid(){
+	local oid=$1
+	local type=$2
+	local value=$3
+	case "$oid" in
+		$MODEM_ENABLE.0)
+			set_modem_option_val SIM.enable $value
+		;;
+		$MODEM_APN.0)
+			set_modem_option_val SIM.apn $value
+		;;
+		$MODEM_IPTYPE.0)
+			set_modem_option_val SIM.ipv4v6 $value
+		;;
+		$MODEM_SERVERTYPE.0)
+			set_modem_option_val SIM.smode $value
+		;;
+        $MODEM_USERNAME.0)
+            set_modem_option_val SIM.username $value
+        ;;
+        $MODEM_PASSWORD.0)
+            set_modem_option_val SIM.password $value
+        ;;
+        $MODEM_AUTH.0)
+            set_modem_option_val SIM.auth_type $value
+        ;;
+        $MODEM_DIAL.0)
+            $UCI_SET_VARSTATE snmpd.general.dialstate="dialing"
+            ##TODO
+        ;;
+        $MODEM_FLIGHT.0)
+            $UCI_SET_VARSTATE snmpd.general.flightstate="flighting"
+            ##TODO
+        ;;
+		*)
+			#不支持写时，返回'not-writable'
+			echo "not-writable"
+		;;
+	esac
+	return 0
+}

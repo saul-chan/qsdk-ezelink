@@ -1,0 +1,362 @@
+#!/bin/sh
+# Author Mic
+
+. /lib/functions.sh
+. /usr/share/libubox/jshn.sh
+
+UCI_GET="/sbin/uci -q ${UCI_CONFIG_DIR:+-c $UCI_CONFIG_DIR} get"
+UCI_SET="/sbin/uci -q ${UCI_CONFIG_DIR:+-c $UCI_CONFIG_DIR} set"
+UCI_SHOW="/sbin/uci -q ${UCI_CONFIG_DIR:+-c $UCI_CONFIG_DIR} show"
+UCI_SHOW_X="/sbin/uci -X -q ${UCI_CONFIG_DIR:+-c $UCI_CONFIG_DIR} show"
+UCI_COMMIT="/sbin/uci -q ${UCI_CONFIG_DIR:+-c $UCI_CONFIG_DIR} commit"
+UCI_ADD="/sbin/uci -q ${UCI_CONFIG_DIR:+-c $UCI_CONFIG_DIR} add"
+UCI_DELETE="/sbin/uci -q ${UCI_CONFIG_DIR:+-c $UCI_CONFIG_DIR} delete"
+UCI_ADD_LIST="/sbin/uci -q ${UCI_CONFIG_DIR:+-c $UCI_CONFIG_DIR} add_list"
+UCI_DEL_LIST="/sbin/uci -q ${UCI_CONFIG_DIR:+-c $UCI_CONFIG_DIR} del_list"
+UCI_REVERT="/sbin/uci -q ${UCI_CONFIG_DIR:+-c $UCI_CONFIG_DIR} revert"
+UCI_CHANGES="/sbin/uci -q ${UCI_CONFIG_DIR:+-c $UCI_CONFIG_DIR} changes"
+UCI_BATCH="/sbin/uci -q ${UCI_CONFIG_DIR:+-c $UCI_CONFIG_DIR} batch"
+
+FUNCTION_PATH="/usr/share/snmp/functions"
+LOG_TAG="easysnmp"
+#LOGTO_STDOUT=1 单独调试本scprit时输出调试信息到console
+LOGTO_STDOUT=
+PERSIST_FILE="/tmp/run/snmpd.rootoid"
+PERSIST=
+
+LOGGER="/usr/bin/logger -t $LOG_TAG"
+#DEBUG=1 输出调试信息
+DEBUG=1
+
+prefix_list=""
+entry_execute_method_list=""
+
+function DECLARE(){
+	local miboid="$1"
+	local method="$2"
+	[ -z "$prefix_list" ] && {
+		prefix_list="$miboid"
+		entry_execute_method_list="$method"
+	} || {
+		prefix_list="$prefix_list $miboid"
+		entry_execute_method_list="$entry_execute_method_list $method" 
+	}
+}
+
+function DECLARE_FUNC_MAP(){                                              
+    local var="$1"; shift
+    local oid="$1" ; shift
+    local read="$1"; shift
+    local write="$1"; shift
+    local type="$1"; shift
+    append $var "$oid $read^$write${type:+:$type}" "|"
+}
+
+function FIND_READ_FUNC(){     
+	#$1: 处理函数标识
+	#$2: 返回的读函数
+	#$3: 返回的数据类型
+	#$4: 定义的读、写函数列表,格式为：<函数标识> <readfunction>^<writefunction>:<datatype>|...                                                                                                
+    local __ret__=$(                                      
+    echo "$4" | tr '|' '\n' | while read __line_1__; do
+        local __id_1__=${__line_1__%% *}
+        if [ "$1" = "$__id_1__" ];then
+                local __methods__=${__line_1__#* }
+                local __f__=${__methods__%%^*}
+                if [ "$__f__" = "${__methods__}" ]; then
+                    __f__=""
+                fi
+
+                __methods__=${__methods__#*^}
+                __t__=${__methods__#*:}
+                if [ -z "$__t__" ] || [ "$__t__" = "$__methods__" ] ; then
+                        __t__="string"
+                fi
+                echo "$__f__^$__t__"
+            break
+        fi
+    done
+        )
+    local __f__=${__ret__%%^*}
+    local __t__=${__ret__#*^}
+    export ${NO_EXPORT:+-n} "${2}=${__f__}"
+    export ${NO_EXPORT:+-n} "${3}=${__t__}"
+    return 0
+}
+
+function FIND_WRITE_FUNC(){
+	#$1:第一个参数:功能ID
+	#$2:第二参数:返回写函数
+	#$3:第三个参数:返回写入的数据类型
+	#$4:第三个参数:定义的读、写函数列表,格式为：<函数标识> <readfunction>^<writefunction>:<datatype>|... 
+    local __ret__=$(
+    echo "$4" | tr '|' '\n' | while read __line_2_; do
+        local __id_1__=${__line_2_%% *}
+        if [ "$1" = "$__id_1__" ];then
+            local __methods__=${__line_2_#* }
+            __methods__=${__methods__#*^}
+            local __f__=${__methods__%%:*}
+
+            __t__=${__methods__#*:}
+            if [ -z "$__t__" ] || [ "$__t__" = "$__methods__" ] ; then
+                __t__="string"
+            fi
+            echo "$__f__^$__t__"
+            break
+        fi
+    done
+        )
+    local __f__=${__ret__%%^*}
+    local __t__=${__ret__#*^}
+    export ${NO_EXPORT:+-n} "${2}=${__f__}"
+    export ${NO_EXPORT:+-n} "${3}=${__t__}"
+    return 0
+} 
+
+common_set_bool() {                             
+    local cfg="$1"
+    local val="$2"
+    local true="$3"
+    local false="$4"
+    val=`echo "$val" | tr '[A-Z]' '[a-z]'`
+    if [ "$val" = "true" -o "$val" = "1" ]; then
+        $UCI_SET $cfg=$true
+    elif [ "$val" = "false" -o "$val" = "0" ]; then
+        $UCI_SET $cfg=$false
+    else
+        return 1
+    fi
+    return 0                    
+}
+
+function syslogger(){
+	[ "$DEBUG" != 1 ] && return 
+	[ -z "$1" ] && return 
+	if [ "$LOGTO_STDOUT" == 1 ]; then 
+		$LOGGER -s "$1"
+	else
+		$LOGGER "$1"
+	fi
+}
+
+function easysnmp_usage(){
+cat << EOF
+	usage: option oid [<type> <value>]
+	-g     process get requests
+	-n     process getnext requests
+	-s     process set request, use type and value
+	-D     log to syslog and stdout
+	-d     log to syslog
+EOF
+}
+
+dmscripts=$(ls $FUNCTION_PATH)
+. $FUNCTION_PATH/root
+. $FUNCTION_PATH/moduledef
+for dms in $dmscripts; do
+	[ "$dms" != "root" ] && [ "$dms" != "moduledef" ] && {
+		. $FUNCTION_PATH/$dms	
+	} 
+done
+
+g_ref_oid=""
+g_get_oid=""
+g_getnext_oid=""
+g_set_oid=""
+
+
+function write_response(){
+	local oid="$1"
+	local data="$2"
+	echo "$data"
+	syslogger "### <<wirte_response>> oid=$oid data=<$data> ###"
+}
+
+function prepare_execute_method(){
+	g_ref_oid="$1"
+	g_get_oid="$2"
+	g_getnext_oid="$3"
+	g_set_oid="$4"	
+}
+
+function process_set_reqeusts(){
+	local oid="$1"
+	local type="$2"
+	local value="$3"
+	local ret
+	for entry in $entry_execute_method_list; do
+		g_set_oid=""
+		syslogger "@@ in <<set>> loop start: $entry oid=$oid"
+		$entry $oid
+		ret=$?
+		syslogger "@@ in <<set>> loop finish: $entry oid=$oid G_SET_OID_FUNC=$g_set_oid"
+		[ $ret != 0 ] && continue
+		[ -n "$g_set_oid" ] && {
+			syslogger "@@ in <<set>> loop begin: SET_OID=$g_set_oid oid=$oid type=$type value=$value"
+			$g_set_oid $oid $type $value
+			ret=$?
+			syslogger "@@ in <<set>> loop end: SET_OID=$g_set_oid oid=$oid ret=$ret"
+			[ $ret == 0 ] && return 0
+		}
+	done
+	return 1
+}
+
+function find_execute_method(){
+	local oid=$1
+	local skipmethod=$2 
+	local ret
+	for entry in $entry_execute_method_list; do
+		if [ "$skipmethod" == "$entry" ] ; then
+			continue
+		fi
+		$entry "$oid"
+		ret=$?
+		[ $ret == 0 ] && {
+			return 0
+		}	
+	done
+	return 1
+}
+
+function process_get_requests(){
+	local oid=$1
+	local skipmethod=$2
+	local ret
+	for entry in $entry_execute_method_list; do
+		if [ "$skipmethod" == "$entry" ] ; then
+			continue
+		fi
+		g_get_oid=""
+		syslogger "=> in <<get>> loop start: $entry oid=$oid"
+		$entry $oid
+		ret=$?
+		syslogger "=> in <<get>> loop finish:$entry ret=$ret GET_OID_FUNC=$g_get_oid"
+		[ $ret != 0 ] && continue
+		[ -n "$g_get_oid" ] && {
+			syslogger "=> in <<get>> loop begin: $g_get_oid oid=$oid"
+			$g_get_oid $oid
+			ret=$?
+			syslogger "=> in <<get>> loop end: $get_oid oid=$oid ret=$ret"
+			[ $ret == 0 ] && return 0
+			return 1
+		}
+	done
+	if [ "$PERSIST" == 1 ]; then
+		syslogger "=> process_get_requests: echo <NONE>"
+		echo "NONE"
+	fi
+	return 1
+}
+
+function process_getnext_requests(){
+	local oid=$1
+	local nextoid
+	local ret
+	for entry in $entry_execute_method_list; do
+		g_getnext_oid=""
+		syslogger ">> in <<getnext>> loop start :$entry oid=$oid"
+		$entry $oid
+		ret=$?
+		syslogger ">> in <<getnext>> loop finish:$entry ret=$ret, GETNEXT_OID_FUNC=$g_getnext_oid" 
+		[ $ret != 0 ] && continue
+		[ -n "$g_getnext_oid" ] && {
+			syslogger ">> in <<getnext>> loop begin: $g_getnext_oid oid=$oid"
+			nextoid=$($g_getnext_oid $oid)
+			syslogger ">> in <<getnext>> loop end: $g_getnext_oid oid=$oid, nextoid=$nextoid"
+			[ -n "$nextoid" ] && {
+				echo "$nextoid"
+				return 0
+			}
+			break
+		}
+	done
+	echo ""
+	syslogger "##process_getnext_requests: return 1"
+	return 1
+}
+
+function process_snmp_requests(){
+	local req=$1
+	local oid=$2
+	case "$req" in
+		"-s")	#Process SET requests
+			syslogger "@@ start: PROCESS_SET_REQUESTS oid=$oid type=$3 value=$4"
+			process_set_reqeusts $oid $3 $4 2>/dev/null
+			syslogger "@@ finish:PROCESS_SET_REQUESTS oid=$oid"
+		;;
+		"-g")	#Process GET requests
+			syslogger ">> start: PROCES_GET_REQUESTS oid=$oid"
+			# 2>/dev/null 将脚本中命令出现的错误输出重定向到/dev/null，避免出现snmp遍历失败
+			process_get_requests $oid 2>/dev/null
+			syslogger ">> finish: PROCES_GET_REQUESTS oid=$oid"
+		;;
+		"-n")	#Process GETNEXT requests
+			syslogger "## start: PROCESS_GETNEXT_REQUEST oid=$oid" 
+			oid=$(process_getnext_requests $oid 2>/dev/null)
+			syslogger "## finish:PROCESS_GETNEXT_REQUEST nextoid=$oid"
+			[ -n "$oid" ] && {
+				syslogger "## start: PROCESS_GET_REQUEST oid=$oid"
+				# 2>/dev/null 将脚本中命令出现的错误输出重定向到/dev/null，避免出现snmp遍历失败
+				process_get_requests $oid 2>/dev/null
+				syslogger "## finish:PROCESS_GET_REQUEST oid=$oid"
+			} || {
+				if [ "$PERSIST" == 1 ]; then
+					syslogger "## GETNEXT echo NONE"
+					echo "NONE"
+				fi
+			}
+		;;
+		*)	
+			easysnmp_usage
+		;;
+	esac
+}
+
+case "$1" in
+	"-d")
+		DEBUG=1
+		shift
+	;;
+	"-D")
+		LOGTO_STDOUT=1
+		DEBUG=1
+		shift
+	;;
+esac
+
+syslogger "##{{PROCESS RUN: process_snmp_request($*) }}"
+if [ $# -gt 0 ]; then
+	PERSIST=0
+	process_snmp_requests $@
+else
+	PERSIST=1
+	while read line; do
+		syslogger "## read command=$line"
+		[ "$line" == "PING" ] && {
+			echo "PONG"
+			continue
+		}
+		req="$line"
+		read oid
+		rsp=""
+		if [ "$req" == "getnext" ]; then
+			syslogger "## getnext oid=$oid"
+			process_snmp_requests -n "$oid"
+		elif [ "$req" == "get" ]; then
+			syslogger "## get oid=$oid"
+			process_snmp_requests -g "$oid"
+		elif [ "$req" == "set" ]; then
+			read line
+			type=${line%% *}
+			value=${line#* }
+			syslogger "## write oid=$oid type=$type value=$value"
+			rsp=$(process_snmp_requests -s "$oid" "$type" "$value")
+		else
+			syslogger "## unknown oid=$oid"
+			rsp="DONE"
+		fi
+		[ -n "$rsp" ] && echo "$rsp"
+	done
+fi
+exit 0

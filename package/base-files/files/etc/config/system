@@ -1,0 +1,42 @@
+config system
+	#option conloglevel 1
+	#option kconloglevel 1
+	option hostname	Router
+	option timezone CST-8
+	option zonename Asia/Shanghai
+	option log_size 10240
+	option log_file /tmp/system.log
+	option model EZE-TGW3120
+	option H_ver V1.2
+	option F_ver V1.3.2_x64-250804
+
+config timeserver ntp
+	option enabled 1
+	option enable_server 0
+	list server	0.asia.pool.ntp.org
+	list server	1.cn.pool.ntp.org
+
+config led
+	option name system
+	option sysfs led_system
+	option default 1
+	option trigger none
+
+#config led wifi0
+#	option default 0
+#	option name wifi_2g
+#	option sysfs led_2g
+#	option trigger netdev
+#	option dev wifi0
+#	option mode 'tx rx'
+
+#config led wifi1
+#	option default 0
+#	option name wifi_5g
+#	option sysfs led_5g
+#	option trigger netdev
+#	option dev wifi1
+#	option mode 'tx rx'
+
+config ttyd
+	option enable '0'

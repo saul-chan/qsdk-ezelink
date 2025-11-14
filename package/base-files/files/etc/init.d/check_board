@@ -1,0 +1,50 @@
+#!/bin/sh /etc/rc.common
+# Copyright (C) 2014 OpenWrt.org
+
+#START=99
+. /usr/share/libubox/jshn.sh
+start()
+{
+	
+while true
+do
+res=`ubus call system board`
+if [ "$?" = 0 ]; then
+	json_init
+	json_load "$res" >/dev/null
+	json_get_var board board_name >/dev/null
+	if [ -z "$board" ];then
+		json_get_var board model >/dev/null
+	fi
+fi
+
+board=$(echo $board | sed s/[[:space:]]//g)
+echo "$board" > /tmp/board_name
+if [ -n "$board" ];then
+	break
+fi
+done
+if [[ ${board/"AP-CP01-C1"//} != $board ]];then
+uci -q batch <<EOF
+	set system.@system[-1].model='SLK-R680'
+	set system.@system[-1].board='R680'
+	commit system
+EOF
+elif [[ ${board/"AP-CP01-C2"//} != $board ]];then
+uci -q batch <<EOF
+	set system.@system[-1].model='SLK-R690'
+	set system.@system[-1].board='R690'
+	commit system
+EOF
+elif [[ ${board/"AP-CP01-C3"//} != $board ]];then
+uci -q batch <<EOF
+	set system.@system[-1].model='SLK-RT990'
+	set system.@system[-1].board='RT990'
+	commit system
+EOF
+fi
+}
+
+
+
+

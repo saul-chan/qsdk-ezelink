@@ -1,0 +1,6 @@
+#!/bin/sh
+# uci batch <<-EOF
+	# set luci.themes.radar=/luci-static/radar
+	# set luci.main.mediaurlbase=/luci-static/radar
+        # commit luci
+# EOF

@@ -1,0 +1,49 @@
+#!/bin/sh
+
+en=0
+Debug()
+{
+	tim=$(date "+%Y-%m-%d %H:%M:%S")	#获取系统时间
+	if [ $en == 1 ];then
+		echo $tim $1					#Debug信息输出Console
+	elif [ $en == 2 ]; then
+		echo $tim $1 >> /tmp/slklog2	#Debug信息输出到文件
+	fi
+}
+
+ping_status()
+{
+	#echo $1,$2
+	for var in 1 2 3 4 5; do
+		
+		ping -c 1 $1 -I $2 > /dev/null 2>&1
+		if [ $? -eq 0 ]; then #检查当前网络状态
+			Debug "$2 Ping $1 is successful."
+			pings=0
+			return 0
+		else
+			Debug "$2 Ping $1 is failure."
+			if [ $var -eq 5 ]; then
+				
+				pings=1
+			fi
+		fi
+	done
+}
+
+while [ 1 ]
+do
+	#echo $1,$2,$3
+	sleep 5m
+	ping_status $1 $2
+	ping1=$pings
+	ping_status $1 $3
+	ping2=$pings
+	
+	if [ $ping1 -eq 1 ] && [ $ping2 -eq 1 ];then
+		Debug "reboot"
+		reboot
+	fi
+	
+done
+

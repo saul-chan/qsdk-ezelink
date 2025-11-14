@@ -1,0 +1,17 @@
+#!/usr/bin/lua
+
+print ("Content-type: Text/html\n")
+
+local content = [[
+<!DOCTYPE html><html lang="en">
+<head>
+<meta http-equiv="Cache-Control" content="no-cache" />
+<meta http-equiv="refresh" content="0; URL=/cgi-bin/gateway-register/register" />
+</head>
+<body style="background-color: white">
+<a style="color: black; font-family: arial, helvetica, sans-serif;" href="/cgi-bin/gateway-register/register">Register Device</a>
+</body>
+</html>
+]]
+
+print (content)

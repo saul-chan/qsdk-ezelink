@@ -1,0 +1,55 @@
+#!/bin/sh /etc/rc.common
+#START=99
+
+start()
+{
+	/etc/init.d/modeminit stop
+	usbmode=$(uci -q get modem.@ndis[0].usbmode)
+	if [ "$usbmode" != "5" ];then
+		uci set modem.@ndis[0].usbmode='5'
+		uci commit modem
+	fi
+	rec=$(cat /tmp/modem2 | sed -n 1p | grep fm)
+	if [ -n "$rec" ];then
+		rec=$(sendat 0 'AT+GTLOGEN?' | grep '+GTLOGEN: 1')
+		if [ -n "$rec" ];then
+			sendat 0 'AT+GTLOGEN?' > /tmp/debug_logel.log
+		else
+			sendat 0 'AT+GTLOGEN=1'
+			sendat 0 'AT+GTLOGEN?' > /tmp/debug_logel.log
+		fi
+		sendat 0 'AT+SPLOGLEVEL=1,3,\"FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF\",\"FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF\"'
+		sendat 0 'AT+SPLOGLEVEL?' >> /tmp/debug_logel.log
+		rec=$(sendat 0 'AT+GTUSBMODE?' | grep '+GTUSBMODE: 36')
+		if [ -n "$rec" ];then
+			sendat 0 'AT+GTUSBMODE?' >> /tmp/debug_logel.log
+		else
+			sendat 0 'AT+GTUSBMODE=36'
+			sendat 0 'AT+GTUSBMODE?' >> /tmp/debug_logel.log
+			sendat 0 'AT+CFUN=15'
+			sleep 30s
+		fi
+		
+		killall ser2net
+		killall hostproxyd
+		hostproxyd -p 3022 -t /dev/ttyUSB2 &
+		hostproxyd -p 3023 -t /dev/ttyUSB3 &
+	else
+		killall ser2net
+		tty2tcp &
+	fi
+}
+
+stop()
+{
+	/etc/init.d/modeminit stop
+	usbmode=$(uci -q get modem.@ndis[0].usbmode)
+	if [ "$usbmode" != "1" ];then
+		uci set modem.@ndis[0].usbmode='1'
+		uci commit modem
+	fi
+	killall ser2net
+	killall tty2tcp
+	killall hostproxyd
+	ser2net &
+}

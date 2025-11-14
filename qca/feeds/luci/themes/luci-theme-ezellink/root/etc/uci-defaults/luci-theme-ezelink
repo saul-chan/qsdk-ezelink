@@ -1,0 +1,6 @@
+#!/bin/sh
+uci batch <<-EOF
+	set luci.themes.ezelink=/luci-static/ezelink
+	set luci.main.mediaurlbase=/luci-static/ezelink
+        commit luci
+EOF

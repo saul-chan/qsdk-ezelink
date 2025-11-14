@@ -1,0 +1,23 @@
+#!/bin/sh
+wan_name=$(uci -q get network.wan.name)
+if [ -n "$wan_name" ];then
+	wan_ifname=$(uci -q get network.wan.ifname)
+	lan_ifname=$(uci -q get network.lan.ifname)
+else
+	lan_ifname='eth1 eth2 eth3 eth4'
+	wan_ifname='eth0'
+fi
+metric_wan=$(uci -q get network.wan.metric)
+if [ -z $metric_wan ];then
+	metric_wan=10
+fi
+
+uci batch <<-EOF
+	set network.lan.ifname=$lan_ifname
+	set network.wan.ifname=$wan_ifname
+	set network.wan.metric=$metric_wan
+    commit network
+EOF
+
+exit 0
+

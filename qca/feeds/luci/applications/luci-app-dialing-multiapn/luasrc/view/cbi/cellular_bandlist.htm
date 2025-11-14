@@ -1,0 +1,453 @@
+<%+cbi/valueheader%>
+
+<%-
+	local utl = require "luci.util"
+	local uci = require "uci"
+	local band={}
+	local name
+	local band_list = {}
+	function modem_name(name)
+		name=string.gsub(luci.sys.exec("uci -q get system.@system[0].module_name | grep "..name.." | wc -l"),"%s+","")
+		return name
+	end
+	
+	if modem_name("8200") == "1" then
+		if self.option == "band_wcdma" then
+			band_list = {
+							{"BAND 1", "1"},
+							{"BAND 3", "3"},
+							{"BAND 5", "5"},
+							{"BAND 6", "6"},
+							{"BAND 8", "8"},
+							{"BAND 9", "9"},
+							{"BAND 19", "19"}
+						}
+		end
+		if self.option == "band_lte" then
+			band_list = {
+							{"BAND 1", "1"},
+							{"BAND 2", "2"},
+							{"BAND 3", "3"},
+							{"BAND 5", "5"},
+							{"BAND 7", "7"},
+							{"BAND 8", "8"},
+							{"BAND 18", "18"},
+							{"BAND 19", "19"},
+							{"BAND 26", "26"},
+							{"BAND 28", "28"},
+							{"BAND 34", "34"},
+							{"BAND 38", "38"},
+							{"BAND 39", "39"},
+							{"BAND 40", "40"},
+							{"BAND 41", "41"},
+							{"BAND 42", "42"},
+							{"BAND 43", "43"},
+							{"BAND 48", "48"}
+						}
+		end
+		if self.option == "band_nr" then
+			band_list = {
+							{"N 1", "1"},
+							{"N 3", "3"},
+							{"N 5", "5"},
+							{"N 7", "7"},
+							{"N 8", "8"},
+							{"N 28", "28"},
+							{"N 38", "38"},
+							{"N 40", "40"},
+							{"N 41", "41"},
+							{"N 48", "48"},
+							{"N 77", "77"},
+							{"N 78", "78"},
+							{"N 79", "79"}
+						}
+		end
+	end
+	
+	if modem_name("160-CN") == "1" then
+		if self.option == "band_wcdma" then
+			band_list = {
+							{"BAND 1", "1"},
+							{"BAND 2", "2"},
+							{"BAND 3", "3"},
+							{"BAND 5", "5"},
+							{"BAND 8", "8"}
+						}
+		end
+		if self.option == "band_lte" then
+			band_list = {
+							{"BAND 1", "101"},
+							{"BAND 2", "102"},
+							{"BAND 3", "103"},
+							{"BAND 5", "105"},
+							{"BAND 7", "107"},
+							{"BAND 8", "108"},
+							{"BAND 20", "120"},
+							{"BAND 28", "128"},
+							{"BAND 32", "132"},
+							{"BAND 34", "134"},
+							{"BAND 38", "138"},
+							{"BAND 39", "139"},
+							{"BAND 40", "140"},
+							{"BAND 41", "141"},
+							{"BAND 42", "142"},
+							{"BAND 43", "143"}
+						}
+		end
+		if self.option == "band_nr" then
+			band_list = {
+							{"N 1", "501"},
+							{"N 28", "5028"},
+							{"N 41", "5041"},
+							{"N 78", "5078"},
+							{"N 79", "5079"}
+						}
+		end
+	end
+	
+	if modem_name("160-EAU") == "1" then
+		if self.option == "band_wcdma" then
+			band_list = {
+							{"BAND 1", "1"},
+							{"BAND 5", "5"},
+							{"BAND 8", "8"}
+						}
+		end
+		if self.option == "band_lte" then
+			band_list = {
+							{"BAND 1", "101"},
+							{"BAND 3", "103"},
+							{"BAND 5", "105"},
+							{"BAND 7", "107"},
+							{"BAND 8", "108"},
+							{"BAND 20", "120"},
+							{"BAND 28", "128"},
+							{"BAND 32", "132"},
+							{"BAND 38", "138"},
+							{"BAND 40", "140"},
+							{"BAND 41", "141"},
+							{"BAND 42", "142"},
+							{"BAND 43", "143"},
+							{"BAND 46", "146"}
+						}
+		end
+		if self.option == "band_nr" then
+			band_list = {
+							{"N 1", "501"},
+							{"N 3", "503"},
+							{"N 5", "505"},
+							{"N 7", "507"},
+							{"N 8", "508"},
+							{"N 20", "5020"},
+							{"N 28", "5028"},
+							{"N 41", "5041"},
+							{"N 75", "5075"},
+							{"N 76", "5076"},
+							{"N 78", "5078"}
+						}
+		end
+	end
+	
+	if modem_name("650") == "1" then
+		if string.gsub(luci.sys.exec("uci -q get system.@system[0].module_version | awk -F '.' '{print$(NF-1)}'"),"%s+","") == "17" then
+			if self.option == "band_wcdma" then
+				band_list = {
+								{"BAND 1", "1"},
+								{"BAND 5", "5"},
+								{"BAND 8", "8"}
+							}
+			end
+			if self.option == "band_lte" then
+				band_list = {
+								{"BAND 1", "101"},
+								{"BAND 3", "103"},
+								{"BAND 5", "105"},
+								{"BAND 8", "108"},
+								{"BAND 34", "134"},
+								{"BAND 38", "138"},
+								{"BAND 39", "139"},
+								{"BAND 40", "140"},
+								{"BAND 41", "141"}
+							}
+			end
+			if self.option == "band_nr" then
+				band_list = {
+								{"N 1", "501"},
+								{"N 5", "505"},
+								{"N 8", "508"},
+								{"N 28", "5028"},
+								{"N 41", "5041"},
+								{"N 77", "5077"},
+								{"N 78", "5078"},
+								{"N 79", "5079"}
+							}
+			end
+		else
+			if self.option == "band_wcdma" then
+				band_list = {
+								{"BAND 1", "1"},
+								{"BAND 2", "2"},
+								{"BAND 5", "5"},
+								{"BAND 8", "8"}
+							}
+			end
+			if self.option == "band_lte" then
+				band_list = {
+								{"BAND 1", "101"},
+								{"BAND 2", "102"},
+								{"BAND 3", "103"},
+								{"BAND 5", "105"},
+								{"BAND 7", "107"},
+								{"BAND 8", "108"},
+								{"BAND 34", "134"},
+								{"BAND 38", "138"},
+								{"BAND 39", "139"},
+								{"BAND 40", "140"},
+								{"BAND 41", "141"}
+							}
+			end
+			if self.option == "band_nr" then
+				band_list = {
+								{"N 1", "501"},
+								{"N 28", "5028"},
+								{"N 41", "5041"},
+								{"N 78", "5078"},
+								{"N 79", "5079"}
+							}
+			end
+		end
+	end
+	
+	if modem_name("668-CN") == "1" then
+		if self.option == "band_gsm" then
+			band_list = {
+							{"900 MHz Band", "900"},
+							{"1800 MHz Band", "1800"}
+						}
+		end
+		if self.option == "band_umts" then
+			band_list = {
+							{"BAND_UMTS_I", "1"},
+							{"BAND_UMTS_VIII", "8"}
+						}
+		end
+		if self.option == "band_scdma" then
+			band_list = {
+							{"BAND_UMTS_TDD_A", "201"},
+							{"BAND_UMTS_TDD_F", "206"}
+						}
+		end
+		if self.option == "band_lte" then
+			band_list = {
+							{"BAND 1", "101"},
+							{"BAND 3", "103"},
+							{"BAND 5", "105"},
+							{"BAND 8", "108"},
+							{"BAND 34", "134"},
+							{"BAND 38", "138"},
+							{"BAND 39", "139"},
+							{"BAND 40", "140"},
+							{"BAND 41", "141"}
+						}
+		end
+		if self.option == "band_cdma" then
+			band_list = {
+							{"BAND_BC0", "300"}
+						}
+		end
+	end
+	
+	if modem_name("668-LA") == "1" then
+		if self.option == "band_gsm" then
+			band_list = {
+							{"850 MHz Band", "850"},
+							{"900 MHz Band", "900"},
+							{"1800 MHz Band", "1800"},
+							{"1900 MHz Band", "1900"}
+						}
+		end
+		if self.option == "band_umts" then
+			band_list = {
+							{"BAND_UMTS_I", "1"},
+							{"BAND_UMTS_II", "2"},
+							{"BAND_UMTS_III", "3"},
+							{"BAND_UMTS_IV", "4"},
+							{"BAND_UMTS_V", "5"},
+							{"BAND_UMTS_VIII", "8"}
+						}
+		end
+		if self.option == "band_lte" then
+			band_list = {
+							{"BAND 1", "101"},
+							{"BAND 2", "102"},
+							{"BAND 3", "103"},
+							{"BAND 4", "104"},
+							{"BAND 5", "105"},
+							{"BAND 7", "107"},
+							{"BAND 8", "108"},
+							{"BAND 12", "112"},
+							{"BAND 17", "117"},
+							{"BAND 28", "128"},
+							{"BAND 38", "138"}
+						}
+		end
+	end
+	
+	if modem_name("668-EU") == "1" then
+		if self.option == "band_gsm" then
+			band_list = {
+							{"850 MHz Band", "850"},
+							{"900 MHz Band", "900"},
+							{"1800 MHz Band", "1800"}
+						}
+		end
+		if self.option == "band_umts" then
+			band_list = {
+							{"BAND_UMTS_I", "1"},
+							{"BAND_UMTS_V", "5"},
+							{"BAND_UMTS_VIII", "8"}
+						}
+		end
+		if self.option == "band_lte" then
+			band_list = {
+							{"BAND 1", "101"},
+							{"BAND 3", "103"},
+							{"BAND 5", "105"},
+							{"BAND 7", "107"},
+							{"BAND 8", "108"},
+							{"BAND 20", "120"}
+						}
+		end
+	end
+	
+	if modem_name("668-EAU") == "1" then
+		if self.option == "band_gsm" then
+			band_list = {
+							{"850 MHz Band", "850"},
+							{"900 MHz Band", "900"},
+							{"1800 MHz Band", "1800"}
+						}
+		end
+		if self.option == "band_umts" then
+			band_list = {
+							{"BAND_UMTS_I", "1"},
+							{"BAND_UMTS_III", "3"},
+							{"BAND_UMTS_V", "5"},
+							{"BAND_UMTS_VII", "7"},
+							{"BAND_UMTS_VIII", "8"}
+						}
+		end
+		if self.option == "band_lte" then
+			band_list = {
+							{"BAND 20", "120"},
+							{"BAND 28", "128"},
+							{"BAND 38", "138"},
+							{"BAND 40", "140"},
+							{"BAND 41", "141"}
+						}
+		end
+	end
+	
+	if modem_name("668-JP") == "1" then
+		if self.option == "band_umts" then
+			band_list = {
+							{"BAND_UMTS_I", "1"},
+							{"BAND_UMTS_V", "5"},
+							{"BAND_UMTS_VI", "6"},
+							{"BAND_UMTS_VIII", "8"},
+							{"BAND_UMTS_XIX", "19"}
+						}
+		end
+		if self.option == "band_lte" then
+			band_list = {
+							{"BAND 1", "101"},
+							{"BAND 3", "103"},
+							{"BAND 8", "108"},
+							{"BAND 11", "111"},
+							{"BAND 18", "118"},
+							{"BAND 19", "119"},
+							{"BAND 21", "121"},
+							{"BAND 26", "126"},
+							{"BAND 28", "128"},
+							{"BAND 41", "141"}
+						}
+		end
+	end
+	
+	if modem_name("668-AM") == "1" then
+		if self.option == "band_umts" then
+			band_list = {
+							{"BAND_UMTS_II", "2"},
+							{"BAND_UMTS_IV", "4"},
+							{"BAND_UMTS_V", "5"}
+						}
+		end
+		if self.option == "band_lte" then
+			band_list = {
+							{"BAND 2", "102"},
+							{"BAND 4", "104"},
+							{"BAND 5", "105"},
+							{"BAND 12", "112"},
+							{"BAND 13", "113"},
+							{"BAND 17", "117"},
+							{"BAND 66", "166"},
+							{"BAND 71", "171"}
+						}
+		end
+		if self.option == "band_cdma" then
+			band_list = {
+							{"BAND_BC0", "300"}
+						}
+		end
+	end
+	
+	if modem_name("GD226P") == "1" then
+		if self.option == "band_lte" then
+			band_list = {
+							{"BAND 40", "40"},
+							{"BAND 41", "41"}
+						}
+		end
+	end
+	
+	local selected = false
+	local checked = { }
+	local cursor = uci.cursor()
+	local value=cursor:get(self.config, section, self.option) or "0"
+	if value then
+		for value in utl.imatch(value) do
+			checked[value] = true
+		end
+	end
+
+	if not next(checked) then
+		checked[""] = true
+	end
+-%>
+
+<input type="hidden" name="<%=cbeid%>" value="1" />
+
+<div class="cbi-dropdown" display-items="5" placeholder="<%:-- please select -- %>"<%=
+	attr("name", cbid) ..
+	ifattr(self.widget == "checkbox", "multiple", "multiple") ..
+	ifattr(self.widget == "checkbox", "optional", "optional")
+%>>
+	<script type="item-template"></script>
+	<ul>
+		<li value=""<%=ifattr(checked["0"], "selected", "selected")%>>
+		<span><%:Automatically%></span>
+		</li>
+		<%
+			for _, band in ipairs(band_list) do
+					if band[2] ~= self.exclude then
+						selected = (value == band[2])
+		%>
+		
+		<li <%=attr("value", band[2]) ..ifattr(checked[band[2]], "selected", "selected")%>>
+			<span><%=band[1]%></span>
+		</li>
+		<% end end %>
+	</ul>
+</div>
+
+<%+cbi/valuefooter%>

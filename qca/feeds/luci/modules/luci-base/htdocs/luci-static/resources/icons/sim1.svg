@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg
+   version="1.1"
+   x="0"
+   y="0"
+   width="100%"
+   height="100%"
+   viewBox="0 0 880 880"
+   id="svg23"
+   sodipodi:docname="sim1.svg"
+   inkscape:version="1.2-alpha (1a794cd4, 2022-02-15)"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <sodipodi:namedview
+     id="namedview25"
+     pagecolor="#ffffff"
+     bordercolor="#111111"
+     borderopacity="1"
+     inkscape:pageshadow="0"
+     inkscape:pageopacity="0"
+     inkscape:pagecheckerboard="1"
+     inkscape:deskcolor="#d1d1d1"
+     showgrid="false"
+     inkscape:zoom="0.4625"
+     inkscape:cx="394.59459"
+     inkscape:cy="472.43243"
+     inkscape:window-width="1397"
+     inkscape:window-height="1040"
+     inkscape:window-x="156"
+     inkscape:window-y="0"
+     inkscape:window-maximized="0"
+     inkscape:current-layer="layer1" />
+  <style
+     type="text/css"
+     id="style18">.st1{stroke:none;stroke-width:1;stroke-linecap:butt;stroke-linejoin:miter;fill:#76838f;fill-opacity:1;fill-rule:nonzero;}</style>
+  <defs
+     id="defs20">
+    <clipPath
+       clipPathUnits="userSpaceOnUse"
+       id="clipPath38983">
+      <rect
+         style="fill:#76838f;fill-opacity:1"
+         id="rect38985"
+         width="802.45959"
+         height="972.15796"
+         x="-1.9620037"
+         y="0" />
+    </clipPath>
+  </defs>
+  <g
+     inkscape:groupmode="layer"
+     id="layer1"
+     inkscape:label="Layer 1">
+    <path
+       class="st1"
+       id="复合路径2"
+       d="M 663,24.233333 863.832,225.06533 c 8.33171,8.32919 12.49882,18.3843 12.50133,30.16534 V 834.9 c 0,11.78207 -4.16559,21.8387 -12.49677,30.16989 -8.33119,8.33118 -18.38782,12.49678 -30.16989,12.49678 H 236.33333 c -11.78207,0 -21.8387,-4.1656 -30.16989,-12.49678 C 197.83226,856.7387 193.66667,846.68207 193.66667,834.9 v -768 c 0,-11.782075 4.16559,-21.838704 12.49677,-30.169889 8.33119,-8.331185 18.38782,-12.496778 30.16989,-12.496778 H 663 Z M 627.62933,109.56667 H 279 v 682.66666 h 512 v -519.296 z M 535,258.9 c 26.48841,-1.4e-4 50.64889,7.49939 72.48142,22.49861 21.83254,14.99922 37.49955,34.86165 47.00105,59.58729 9.5015,24.72565 11.16736,49.9684 4.9976,75.72825 -6.16976,25.75986 -19.09068,47.50892 -38.76274,65.24718 L 620.376,481.62 l 0.256,0.42667 -60.24533,54.18666 H 663 v 85.33334 H 407 V 559.572 L 563.58667,418.60133 c 7.26727,-6.5589 11.74668,-14.65944 13.43821,-24.3016 1.69153,-9.64216 0.23692,-18.7837 -4.36383,-27.42463 -4.60075,-8.64092 -11.3732,-14.95105 -20.31732,-18.93038 -8.94413,-3.97934 -18.16555,-4.78504 -27.66426,-2.41711 -9.4987,2.36794 -17.26284,7.40796 -23.29241,15.12009 -6.02956,7.71213 -9.04747,16.46289 -9.05373,26.2523 H 407 c 0,-35.34622 12.49678,-65.51611 37.49033,-90.50967 C 469.48389,271.39678 499.65378,258.9 535,258.9 Z"
+       sodipodi:nodetypes="cccssssssssscccccccccssscccccccccsssssccsc"
+       style="display:none" />
+    <path
+       class="st1"
+       id="path4069"
+       d="M 663,24.233333 863.832,225.06533 c 8.33171,8.32919 12.49882,18.3843 12.50133,30.16534 V 834.9 c 0,11.78207 -4.16559,21.8387 -12.49677,30.16989 -8.33119,8.33118 -18.38782,12.49678 -30.16989,12.49678 H 236.33333 c -11.78207,0 -21.8387,-4.1656 -30.16989,-12.49678 C 197.83226,856.7387 193.66667,846.68207 193.66667,834.9 v -768 c 0,-11.782075 4.16559,-21.838704 12.49677,-30.169889 8.33119,-8.331185 18.38782,-12.496778 30.16989,-12.496778 H 663 Z M 627.62933,109.56667 H 279 v 682.66666 h 512 v -519.296 z"
+       sodipodi:nodetypes="cccssssssssscccccccc"
+       style="display:inline"
+       inkscape:label="path4069" />
+    <text
+       xml:space="preserve"
+       style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-size:551.625px;font-family:Bahnschrift;-inkscape-font-specification:'Bahnschrift Bold';fill:#76838f;fill-opacity:1;stroke-width:3.83072"
+       x="331.92477"
+       y="683.73462"
+       id="text4933"
+       transform="matrix(1.1020173,0,0,0.90742678,60,0)"
+       clip-path="url(#clipPath38983)"><tspan
+         id="tspan4931"
+         x="331.92477"
+         y="683.73462"
+         style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-size:551.625px;font-family:Bahnschrift;-inkscape-font-specification:'Bahnschrift Bold';fill:#76838f;fill-opacity:1;stroke-width:3.83072"
+         sodipodi:role="line">1</tspan></text>
+  </g>
+</svg>

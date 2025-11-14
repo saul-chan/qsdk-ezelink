@@ -1,0 +1,134 @@
+#!/bin/sh /etc/rc.common
+
+#START=90
+STOP=10
+
+DATE=$(date +%Y/%m/%d,%H:%M:%S)
+USB=/dev/ttyUSB2
+
+gps_start () {
+        echo "EZELINK-TGW3120" > /tmp/sysinfo/model
+        echo -ne 'AT+CFUN=1\r\n' > $USB
+        cat /sys/kernel/debug/usb/devices | grep "RM50"
+        if [ $? -eq 0 ]; then
+        echo "Running 5G Module"
+        gps_start_5g
+        else
+        echo "Running 4G Module"
+        gps_start_4g
+        fi
+}
+gps_start_4g () {
+        echo -ne 'AT+QGPSEND\r\n' > $USB
+        sleep 1
+        echo -ne 'AT+QGPSCFG="outport","usbnmea"\r\n' > $USB
+        sleep 1
+        echo -ne 'AT+QGPSCFG="galileonmeatype",1\r\n' > $USB
+        sleep 1
+        echo -ne 'AT+QGPSCFG="beidounmeatype",2\r\n' > $USB
+        sleep 1
+        echo -ne 'AT+QGPSCFG="nmeasrc",1\r\n' > $USB
+        sleep 1
+        echo -ne 'AT+QGPSCFG="gpsnmeatype",31\r\n' > $USB
+        sleep 1
+        echo -ne 'AT+QGPSCFG="glonassnmeatype",4\r\n' > $USB
+        sleep 1
+        echo -ne 'AT+QGPSCFG="gnssconfig",1\r\n' > $USB
+        sleep 1
+        echo -ne 'AT+QGPSXTRA=1\r\n' > $USB
+        sleep 1
+        echo -ne 'AT+QGPSSUPLURL="supl.google.com:7275"\r\n' > $USB
+        sleep 1
+        if [ -f "/etc/xtra2.bin" ];then
+            FILESIZE=$(ls -l /etc/xtra2.bin | awk '{print $5}')
+            echo -ne "AT+QFUPL=\"RAM:xtra2.bin\",$FILESIZE,3500\r\n" > $USB
+            cat /etc/xtra2.bin > $USB
+            sleep 1
+        fi
+        echo -ne "AT+QGPSXTRATIME=0,\"$DATE\",1,1,5\r\n" > $USB
+        sleep 1
+        echo -ne 'AT+QGPSXTRADATA="RAM:xtra2.bin"\r\n' > $USB
+        sleep 1
+        echo -ne 'AT+QFDEL="RAM:xtra2.bin"\r\n' > $USB
+        sleep 1
+        echo -ne 'AT+QGPS=1\r\n' > $USB
+             }
+
+gps_start_5g () {
+        echo -ne 'AT+QGPSEND\r\n' > $USB
+        sleep 1
+        echo -ne 'AT+QGPSCFG="galileonmeatype",1\r\n' > $USB
+        sleep 1
+        echo -ne 'AT+QGPSCFG="outport","usbnmea"\r\n' > $USB
+        sleep 1
+        echo -ne 'AT+QGPSCFG="beidounmeatype",2\r\n' > $USB
+        sleep 1
+        echo -ne 'AT+QGPSCFG="nmeasrc",1\r\n' > $USB
+        sleep 1
+        echo -ne 'AT+QGPSCFG="gpsnmeatype",31\r\n' > $USB
+        sleep 1
+        echo -ne 'AT+QGPSCFG="glonassnmeatype",4\r\n' > $USB
+        sleep 1
+        echo -ne 'AT+QGPSCFG="gnssconfig",1\r\n' > $USB
+        sleep 1
+        echo -ne 'AT+QGPSXTRA=1\r\n' > $USB
+        sleep 1
+        echo -ne 'AT+QGPSSUPLURL="supl.google.com:7275"\r\n' > $USB
+        sleep 1
+        if [ -f "/etc/xtra2.bin" ];then
+            FILESIZE=$(ls -l /etc/xtra2.bin | awk '{print $5}')
+            echo -ne "AT+QFUPL=\"UFS:xtra2.bin\",$FILESIZE,5\r\n" > $USB
+            cat /etc/xtra2.bin > $USB
+            sleep 1
+        fi
+        echo -ne "AT+QGPSXTRATIME=\"$DATE\",5\r\n" > $USB
+        sleep 1
+        echo -ne 'AT+QGPSXTRADATA="UFS:xtra2.bin"\r\n' > $USB
+        sleep 1
+        echo -ne 'AT+QFDEL="UFS:xtra2.bin"\r\n' > $USB
+        sleep 1
+        echo -ne 'AT+QGPS=1\r\n' > $USB
+}
+
+gps_exist () {
+        echo -ne 'AT+QGPSEND\r\n' > $USB
+        sleep 1
+        echo -ne 'AT+QGPSXTRA=1\r\n' > $USB
+        sleep 1
+        echo -ne 'AT+QGPS=1\r\n' > $USB
+        }
+start() {
+    echo -n "Starting GPS..."
+    if [ ! -f "/etc/xtra2.bin" ];then
+        echo -ne 'AT+QCFG="usbnet",0\r\n' > $USB
+        downloadXtra
+        sleep 1
+        gps_start
+    elif [ -z $(find /etc/xtra2.bin -mtime +1 -print) ]; then
+        gps_exist
+        else
+            downloadXtra
+                sleep 1
+            gps_start
+        fi
+}
+downloadXtra() {
+    curl -sL --connect-timeout 10 http://cloud.ezelink.com/xtra3grc.bin -o /tmp/xtra2.bin
+    if [ $? -ne 0 ]; then
+        curl -sL --connect-timeout 10 http://xtrapath2.izatcloud.net/xtra3grc.bin -o /tmp/xtra2.bin
+            if [ $? -ne 0 ]; then
+                curl -sL --connect-timeout 10 http://xtrapath3.izatcloud.net/xtra3grc.bin -o /tmp/xtra2.bin
+            fi
+    fi
+        mv /tmp/xtra2.bin /etc/xtra2.bin
+}
+stop() {
+            echo -n "Stoping GPS..."
+            echo -ne 'AT+QGPSEND\r\n' > $USB
+}
+
+restart() {
+        stop
+        sleep 2
+        start
+}
